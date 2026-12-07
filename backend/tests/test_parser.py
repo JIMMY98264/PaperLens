@@ -918,3 +918,98 @@ def test_bibtex_export_import_and_zotero_bidirectional_sync(tmp_path, monkeypatc
         assert "FromZotero" in paper["tags"] and "Zotero key insight" in paper["notes"]
         assert paper["metadata"]["zotero_key"] == "ZKEY0001"
         assert patched_urls and posted_payloads
+
+
+def test_two_column_equation_table_protection_and_dual_bilingual_export(tmp_path, monkeypatch):
+    from backend import main, pdf_translate, research
+
+    monkeypatch.setattr(main, "DATA", tmp_path)
+    monkeypatch.setattr(main, "PAPERS", tmp_path / "papers")
+    main.PAPERS.mkdir()
+
+    # Build a synthetic IEEE-style two-column PDF with a display equation and a three-line booktabs table.
+    pdf_path = tmp_path / "two_col_stress.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.insert_text((110, 62), "Real-Time Sparse MoE Inference on Edge GPUs", fontsize=15, fontname="hebo")
+        # Left column prose
+        page.insert_textbox(
+            fitz.Rect(48, 100, 285, 220),
+            "We introduce a deterministic scheduler for sparse Mixture-of-Experts layers that bounds tail latency under unified memory pressure.",
+            fontsize=10,
+        )
+        # Display equation in left column (must be protected!)
+        page.insert_text((56, 245), "Attention(Q, K, V) = softmax(QK/sqrt(d)) (1)", fontsize=10)
+        # Right column prose
+        page.insert_textbox(
+            fitz.Rect(310, 100, 545, 220),
+            "Experiments on Jetson Orin Nano demonstrate that expert prefetching reduces frame deadline misses by forty percent across workloads.",
+            fontsize=10,
+        )
+        # Three-line booktabs table spanning right column (caption above top rule, data inside rules)
+        page.insert_text((310, 265), "Table 1: Latency comparison across scheduling baselines.", fontsize=9.5)
+        page.draw_line((310, 275), (545, 275), width=1.2)
+        page.insert_text((315, 290), "Method           P99(ms)   Miss%", fontsize=9)
+        page.draw_line((310, 296), (545, 296), width=0.6)
+        page.insert_text((315, 312), "FIFO-Static       42.8     18.4%", fontsize=9)
+        page.insert_text((315, 326), "RT-MoE (Ours)     19.2      0.3%", fontsize=9)
+        page.draw_line((310, 334), (545, 334), width=1.2)
+        doc.save(pdf_path)
+
+    with fitz.open(stream=pdf_path.read_bytes(), filetype="pdf") as doc:
+        blocks = pdf_translate.extract_page_blocks(doc[0])
+    extracted_texts = [b.text for b in blocks]
+    assert any("deterministic scheduler" in t for t in extracted_texts)
+    assert any("Jetson Orin Nano" in t for t in extracted_texts)
+    assert any("Table 1:" in t for t in extracted_texts)
+    # Display equation and three-line table body MUST be protected from overwrite!
+    assert all("softmax(" not in t for t in extracted_texts)
+    assert all("FIFO-Static" not in t and "RT-MoE (Ours)" not in t for t in extracted_texts)
+    # Verify two-column blocks never bleed across the column gutter (x=297)
+    for b in blocks:
+        if "deterministic scheduler" in b.text:
+            assert b.rect.x1 <= 292
+        if "Jetson Orin Nano" in b.text:
+            assert b.rect.x0 >= 305
+
+    async def fake_complete(settings, instructions, source):
+        payload = json.loads(source)
+        return json.dumps({k: f"中文双栏译文（{k}）：边缘端实时稀疏专家调度方法。" for k in payload}, ensure_ascii=False)
+
+    monkeypatch.setattr(research, "complete", fake_complete)
+    with TestClient(main.app) as client:
+        with pdf_path.open("rb") as fh:
+            uploaded = client.post("/api/papers/upload", files={"file": ("two_col_stress.pdf", fh, "application/pdf")}).json()
+        pid = uploaded["paper_id"]
+        # Add a native highlight annotation on page 1
+        client.post(f"/api/papers/{pid}/annotations", json={
+            "page": 1, "kind": "text", "quote": "deterministic scheduler", "translation": "确定性调度器",
+            "comment": "核心创新点", "tag": "key", "color": "amber",
+            "rects": [{"x": 0.1, "y": 0.12, "w": 0.3, "h": 0.03}],
+        })
+        tr = client.post(f"/api/papers/{pid}/pdf/translate/page", json={
+            "page": 1, "lang": "zh", "settings": {"api_key": "sk-test"},
+        }).json()
+        assert tr["ok"]
+
+        # 1. Dual side-by-side 2-up bilingual PDF export with native annotations + appendix
+        dual_resp = client.get(f"/api/papers/{pid}/export/translated-pdf?lang=zh&layout=dual&annotations=true")
+        assert dual_resp.status_code == 200 and dual_resp.content.startswith(b"%PDF-")
+        with fitz.open(stream=dual_resp.content, filetype="pdf") as dual_pdf:
+            assert len(dual_pdf) >= 2  # Page 1 dual sheet + appendix page
+            sheet = dual_pdf[0]
+            assert sheet.rect.width > sheet.rect.height * 1.2
+            sheet_text = sheet.get_text()
+            assert "deterministic scheduler" in sheet_text  # Left original intact
+            assert "中文双栏译文" in sheet_text  # Right translated intact
+            assert "Attention(Q, K, V)" in sheet_text and "FIFO-Static" in sheet_text  # Protected equation & table intact
+            assert [a.type[1] for a in sheet.annots()] == ["Highlight"]
+            assert "核心创新点" in dual_pdf[1].get_text()
+
+        # 2. Single-column translated PDF export with native annotations + appendix
+        single_resp = client.get(f"/api/papers/{pid}/export/translated-pdf?lang=zh&layout=single&annotations=true")
+        assert single_resp.status_code == 200
+        with fitz.open(stream=single_resp.content, filetype="pdf") as single_pdf:
+            assert len(single_pdf) >= 2
+            assert [a.type[1] for a in single_pdf[0].annots()] == ["Highlight"]
+            assert "中文双栏译文" in single_pdf[0].get_text()

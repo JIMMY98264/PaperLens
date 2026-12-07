@@ -32,7 +32,7 @@ export type SplitPdfState = {
   translateAll: () => void
   stopAll: () => void
   batchRunning: boolean
-  exportTranslatedPdf: () => Promise<void>
+  exportTranslatedPdf: (layout?: 'single' | 'dual') => Promise<void>
   exportingTranslated: boolean
   autoTranslate: boolean
   openSettings: () => void
@@ -179,17 +179,20 @@ export function usePdfTranslate(
     setBatchRunning(false)
   }, [])
 
-  const exportTranslatedPdf = useCallback(async () => {
+  const exportTranslatedPdf = useCallback(async (layout: 'single' | 'dual' = 'single') => {
     if (!paper || staticDemo) return
     setExportingTranslated(true)
     try {
-      const response = await fetch('/api/papers/' + paper.paper_id + '/export/translated-pdf?lang=' + encodeURIComponent(lang))
+      const response = await fetch(
+        '/api/papers/' + paper.paper_id + '/export/translated-pdf?lang=' + encodeURIComponent(lang)
+        + '&layout=' + layout + '&annotations=true'
+      )
       if (!response.ok) throw new Error()
       const encoded = response.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
       const blob = await response.blob()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = encoded ? decodeURIComponent(encoded) : `PaperLens_${lang}.pdf`
+      link.download = encoded ? decodeURIComponent(encoded) : `PaperLens_${layout}_${lang}.pdf`
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     } catch {

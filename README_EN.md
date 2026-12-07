@@ -2,186 +2,165 @@
 
 <h1>PaperLens</h1>
 
-<p><strong>A local-first bilingual academic PDF reading workbench — side-by-side layout-preserving translated PDFs, interactive bilingual mindmaps, AI key-idea cards, pinned figure/equation inspection, and Zotero-style native PDF annotations.</strong></p>
+<p><strong>A local-first workbench laser-focused on deep-reading a single paper:<br />Layout-preserving side-by-side bilingual PDF · Native PDF annotation write-back · 100% offline-ready</strong></p>
 
 <p>
   <a href="./README.md">简体中文</a> ·
   <a href="./README_EN.md"><b>English</b></a> ·
-  <a href="#-quick-start">Quick Start</a> ·
-  <a href="#-key-features">Features</a> ·
-  <a href="#-architecture">Architecture</a> ·
-  <a href="./CHANGELOG.md">Changelog</a>
+  <a href="#-why-paperlens">Why PaperLens</a> ·
+  <a href="#-30-second-quick-start">Quick Start</a> ·
+  <a href="#-core-workflow">Core Workflow</a> ·
+  <a href="https://github.com/Miya555orz/PaperLens/discussions">Discussions</a>
 </p>
 
 <p>
   <a href="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e.svg" alt="License: MIT" /></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Local--First-100%25%20Private-14b8a6" alt="Local-First" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/PyMuPDF-Layout%20PDF-ef4444" alt="PyMuPDF" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose" />
 </p>
 
 <br />
 
-<img src="docs/assets/hero-dark.png" alt="PaperLens Dark Workspace: bilingual mindmap, original PDF with AI key-idea highlights, and synced annotation cards" width="100%" />
+<img src="docs/assets/hero-dark.png" alt="PaperLens Dark Workspace: original PDF with AI key-idea highlights, bilingual mindmap, and synced annotation cards" width="100%" />
 
-<p><sub>Dark Spatial Workspace: Interactive bilingual mindmap · Original PDF with teal AI key-idea highlights · Synced translation &amp; reason cards</sub></p>
+<p><sub>Dark Spatial Workspace · Interactive bilingual mindmap · Original / Split PDF · Synced AI key-idea translation &amp; rationale cards</sub></p>
 
 </div>
 
 ---
 
-## Why PaperLens?
+## 🎯 Why PaperLens?
 
-Reading dense conference papers usually means juggling five disconnected tools:
-- **Endless scrolling** back and forth whenever the text mentions `Fig. 1`, `Table 2`, or `Eq. (3)`.
-- **Broken layouts** when copy-pasting multi-column PDFs into web translators — losing figures, tables, and equations.
-- **Context-free highlights** where yellow underlines pile up without explanations, translations, or clean PDF export.
-- **Privacy trade-offs** from uploading unpublished drafts to cloud SaaS readers.
+Every single task in academic reading already has standalone tools — browser translation plugins, reference managers, or cloud PDF chatbots — yet **deep-reading one tough paper** still forces you to jump between four apps, lose layouts, or upload unpublished drafts to cloud servers.
 
-**PaperLens** unifies the entire research reading workflow into one **100% local-first** workspace. Your PDFs, notes, and caches stay on disk; core reading, BM25 Q&A, offline mindmaps, and annotations work with zero API keys; and plugging in any OpenAI-compatible API (DeepSeek, Qwen, SiliconFlow, OpenAI, or local LLMs) unlocks full bilingual translation and AI reading guidance.
+**PaperLens focuses relentlessly on one sharp, unified anchor**:
+
+> **Layout-Preserving Local Bilingual PDF + Native PDF Annotation Write-Back + Full Local Privacy**
+
+| Pain Point | Browser Translators<br><sub>(Immersive Translate)</sub> | Reference Readers<br><sub>(Zotero / MarginNote)</sub> | Cloud PDF Copilots<br><sub>(ChatPDF, etc.)</sub> | **PaperLens** |
+| :--- | :---: | :---: | :---: | :---: |
+| **Side-by-side original + layout-preserved translated PDF**<sub>(protects figures, equations &amp; booktabs tables)</sub> | Paid / limited | ❌ | ❌ | **✅ Vector PDF, 7 target languages** |
+| **Export 2-up Side-by-Side PDF &amp; Native Annotated PDF**<sub>(ready for GoodNotes / Notability)</sub> | Watermarked / capped | Original only | ❌ | **✅ Native clickable highlights + appendix** |
+| **100% local-first — unpublished PDFs never leave your machine** | Extension cloud | ✅ | ❌ Cloud upload | **✅ Local disk / Docker self-hosted** |
+| **Works offline with zero API key (read, annotate, BM25 Q&amp;A)** | ❌ | ✅ | ❌ | **✅ Full offline fallback** |
+| **Zero subscription — bring any OpenAI-compatible API key** | Subscription | Paid / Sub | Subscription | **✅ MIT Open Source** |
+
+---
+
+## 🔥 Core Workflow: Built for Deep-Reading One Paper
+
+### 1. Side-by-Side Original + Translated PDF (Figures, Equations &amp; Tables Protected)
+- Switch to **`Split PDF`** for a full-width, page-aligned dual PDF layout.
+- Powered by PyMuPDF structural detection: protects **images, vector figures, LaTeX math-font equations, and three-line academic tables (booktabs)**, performs text-only redaction (`PDF_REDACT_IMAGE_NONE + PDF_REDACT_LINE_ART_NONE`), and reflows translations strictly inside column bounds via `insert_htmlbox` — outputting **true selectable vector PDFs**.
+- Select from **7 target languages** (`ZH / EN / JA / KO / FR / DE / ES`) with per-page disk caching.
+- One-click **`Export Side-by-Side PDF`** (landscape 2-up original + translated sheets with native highlights &amp; notes appendix, ideal for iPad GoodNotes / Notability) or **`Export Translated PDF`**.
+
+### 2. Zotero-Style Native PDF Annotations &amp; Write-Back Export
+- Highlight directly on original PDFs in 4 colors, translate inline and save in one click, or box figures/equations with **Area Select**.
+- **AI Key-Idea Highlights**: Teal highlights pinpoint critical claims on the original PDF; clicking any highlight opens its **`✨ AI Key Idea`** card with **Original Quote + Chinese Translation + Why Highlighted**, plus 1-click **Save to My Notes**.
+- **Export Annotated PDF** embeds native clickable PDF highlights, area boxes, sticky notes, and a paginated bilingual summary appendix alongside Obsidian-friendly **Markdown export**.
 
 <div align="center">
-  <img src="docs/assets/guide-light.png" alt="PaperLens Light Workspace: AI Chinese Reading Guide and pinned Figure 1 inspector" width="100%" />
-  <p><sub>Light Mode: Collapsible AI reading guide (TL;DR / Background / Methods / Results) paired with pinned Figure 1 inspection</sub></p>
+  <img src="docs/assets/guide-light.png" alt="PaperLens Light Mode: AI Reading Guide and pinned Figure 1 inspector" width="100%" />
+  <p><sub>Light Mode · Collapsible AI reading guide (TL;DR / Background / Methods / Results) paired with pinned Figure 1 inspection</sub></p>
 </div>
 
 ---
 
-## ✨ Key Features
+## 🧩 Workflow Extras (There When You Need Them)
 
-### 1. Side-by-Side Original + Translated PDF (Layout-Preserved, 7 Languages)
-- Switch to **`Split PDF`** for a full-width, page-aligned dual PDF view (automatically collapses sidebars for maximum reading space, toggleable anytime).
-- Built on PyMuPDF text-only redaction (`PDF_REDACT_IMAGE_NONE` + `PDF_REDACT_LINE_ART_NONE`) and `insert_htmlbox`: figures, vector diagrams, and table rules stay intact while prose blocks are replaced with crisp, selectable translated vector text.
-- Choose freely among **Simplified Chinese (`zh`), English (`en`), Japanese (`ja`), Korean (`ko`), French (`fr`), German (`de`), and Spanish (`es`)**, with per-page disk caching, batch full-paper translation, and 1-click **Export Translated PDF**.
+<details>
+<summary><b>Expand all workflow extensions (Bilingual Mindmap · Pinned Figures · Cross-Paper Search · Zotero / BibTeX · MinerU)</b></summary>
 
-### 2. AI Key-Idea Highlights with Translation & Rationale Cards
-- Automatically generates a structured reading guide (**TL;DR, Background, Core Methods, Quantitative Results**) when opening a paper.
-- Marks the most critical sentences directly on original PDF pages in teal; clicking any highlight (or **Next Key Idea**) jumps to its dedicated **`✨ AI Key Idea`** card in the right sidebar showing **Original Quote + Chinese Translation + Why Highlighted**, with 1-click **Save to My Notes**.
+- **Draggable Bilingual Mindmap**: 5-pillar research logic map with pan/zoom, instant `Bilingual / Original / Chinese` toggle, and section jumping.
+- **Pinned Figure, Table &amp; Equation Inspector**: Hover or click inline citations to inspect cropped assets side-by-side without scrolling.
+- **Offline Digest &amp; Grounded BM25 Q&amp;A**: English token + CJK bigram retrieval with source jumps even without an API key.
+- **Library Tags &amp; Cross-Paper Semantic Search**: Organize multi-paper libraries with tags, edit bibliographic metadata, and run hybrid BM25 + bilingual semantic search across all papers.
+- **Zotero / BibTeX Bidirectional Sync**: Single/library `.bib` export &amp; import, plus Zotero Web API v3 two-way sync (tags, metadata, PaperLens child notes, and arXiv import candidates).
+- **arXiv Import &amp; MinerU Precision Upgrade**: Fetch arXiv IDs directly (`1706.03762`) or upgrade complex/scanned PDFs via local/cloud MinerU with KaTeX math rendering.
 
-### 3. Draggable Bilingual Logic Map
-- Builds a structured 5-pillar research mindmap (*Research Problem → Motivation & Gap → Core Method → Key Experiments → Limitations*).
-- Displays bilingual node labels with instant **`Bilingual / Original / Chinese`** switching, pan/zoom controls, expand/collapse all, and click-to-jump section navigation.
-
-### 4. Pinned Figure, Table & Equation Inspector
-- Automatically extracts figures, tables, and equations (with optional local/cloud **MinerU** precision upgrade and **KaTeX** formula rendering).
-- Hover or click inline citations to pin the cropped figure/table in the right inspector without losing your reading position.
-
-### 5. Zotero-Style Native PDF Annotations & Export
-- Highlight text directly on the original PDF in 4 colors, translate inline into Chinese and save in one click, or use **Area Select** to box figures and equations.
-- Filter annotation cards by tag or color, edit inline notes, or write freeform Markdown notes with live preview.
-- **Export Annotated PDF** embeds clickable native highlights, area boxes, sticky notes, and a paginated bilingual summary appendix; **Export Markdown** outputs Obsidian-ready notes.
-
-### 6. Local-First, arXiv Import & Portable Static Demo
-- Drag-and-drop local PDFs, fetch directly via **arXiv ID / URL** (e.g. `1706.03762`), or import MinerU output folders.
-- Built-in offline **BM25 (English + CJK bigrams)** source-grounded Q&A and extractive digests.
-- Build a zero-backend portable demo site via `npm run build:demo`.
+</details>
 
 ---
 
-## 🚀 Quick Start
-
-**Requirements**: Python `3.10+` and Node.js `20.19+` (or `22.12+`).
+## 🚀 30-Second Quick Start
 
 ### Windows (One-Click)
+Requires Python `3.10+` and Node.js `20.19+` / `22.12+`:
 ```powershell
 git clone https://github.com/Miya555orz/PaperLens.git
 cd PaperLens
 .\start.bat
 ```
-First launch automatically creates `.venv`, installs dependencies, and opens **`http://127.0.0.1:5173/`**.
+Opens **`http://127.0.0.1:5173/`** automatically.
 
-### Docker Compose (One-Command Deployment)
+### Docker Compose (Recommended for Linux / macOS / Self-Hosting)
 ```bash
 git clone https://github.com/Miya555orz/PaperLens.git
 cd PaperLens
 docker compose up -d --build
 ```
-Open **`http://localhost:8000`** — single container serving both the React UI and FastAPI backend with bundled CJK fonts and persistent `./data` storage.
+Open **`http://localhost:8000`** — single container bundling the React UI, FastAPI backend, and `fonts-noto-cjk`, with persistent `./data` storage.
 
-### Manual Start (Windows / macOS / Linux)
-
-**Backend (FastAPI + PyMuPDF on port `8000`)**
+### Manual Dev Mode
 ```bash
+# Backend (FastAPI on :8000)
 python -m venv .venv
-# macOS / Linux:
 source .venv/bin/activate
 pip install -r backend/requirements.txt
 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
-# Windows PowerShell:
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+# Frontend (React + Vite on :5173)
+cd frontend && npm ci && npm run dev
 ```
 
-**Frontend (React + Vite on port `5173`)**
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Open **`http://127.0.0.1:5173/`** in your browser.
+Configure any OpenAI-compatible API (**DeepSeek / Qwen / SiliconFlow / OpenAI / Ollama**) under **Settings (⚙️)** — stored locally in your browser.
 
 ---
 
-## ⚙️ Optional AI & MinerU Setup
-
-Open **Settings (⚙️)** in the top bar to pick a preset provider, enter your API key, and run **Test Connection**:
-
-| Preset | Base URL | Example Model |
-| :--- | :--- | :--- |
-| **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-chat` |
-| **Qwen (DashScope)** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
-| **SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-72B-Instruct` |
-| **OpenAI / Compatible** | `https://api.openai.com/v1` | `gpt-4o-mini` |
-
-Settings are stored locally in your browser (or provided via `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` environment variables).
-
----
-
-## 🏗 Architecture
+## 🏗 Architecture &amp; Verification
 
 ```mermaid
 flowchart LR
-  Input["PDF / arXiv / MinerU"] --> Parser["PyMuPDF & MinerU Parser"]
-  Parser --> Store["Local Workspace (data/papers/<id>)\nJSON · Crops · Translated PDF Cache"]
-  Store --> UI["React 19 + TypeScript Spatial UI\nPDF.js · Markmap · KaTeX · Notes"]
-  Store --> Search["Offline BM25 Retrieval\n(EN Tokens + CJK Bigrams)"]
-  Search --> UI
-  Store --> Translator["Layout-Preserving PDF Translator\n(Text-only Redaction + insert_htmlbox)"]
-  Translator -. "OpenAI-Compatible API" .-> LLM["DeepSeek / Qwen / OpenAI / Local LLM"]
-  LLM -. "Summary · Bilingual Map · Ideas · QA" .-> UI
-  Store --> Export["Native Annotated PDF · Translated PDF · Obsidian MD"]
+  PDF["Local PDF / arXiv / MinerU"] --> Engine["PyMuPDF Layout Engine\n(Protect Figures · Equations · 3-Line Tables)"]
+  Engine --> Cache["Local Workspace (data/papers/<id>)\nJSON · Crops · Bilingual PDF Cache"]
+  Cache --> Reader["React 19 Spatial Workbench\nOriginal PDF · Split PDF · Annotations · Mindmap"]
+  Engine -. "Optional OpenAI-Compatible API" .-> LLM["DeepSeek / Qwen / OpenAI / Local LLM"]
+  LLM -. "Translated Blocks · Guide · Key Ideas" .-> Cache
+  Cache --> Out["Side-by-Side Bilingual PDF · Native Annotated PDF · Obsidian MD · BibTeX"]
 ```
 
----
-
-## 🧪 Verification & Contributing
+Verified with **20 automated backend tests** (including two-column equation/booktabs table protection, 2-up bilingual PDF export, native annotation write-back, and Zotero/BibTeX sync) and GitHub Actions CI:
 
 ```bash
-# Run all 17 backend unit & integration tests
 python -m pytest -v
-
-# Type-check & build frontend + static demo
-cd frontend
-npm run build
-npm run build:demo
+cd frontend && npm run build && npm run build:demo
 ```
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for development guidelines and PR checklist.
 
 ---
 
-## 📄 License & Credits
+## 🤝 Community &amp; Contributors
 
-Released under the [MIT License](./LICENSE).
+Every contribution matters — **even opening an Issue with a tricky two-column PDF whose layout broke helps make PaperLens sharper for everyone!**
 
-Built with [PyMuPDF](https://pymupdf.readthedocs.io/), [PDF.js](https://mozilla.github.io/pdf.js/), [Markmap](https://markmap.js.org/), [FastAPI](https://fastapi.tiangolo.com/), [KaTeX](https://katex.org/), and [MinerU](https://github.com/opendatalab/MinerU).
+- 💬 **Ideas &amp; Community**: [GitHub Discussions](https://github.com/Miya555orz/PaperLens/discussions)
+- 🐛 **Bug Reports &amp; PDF Samples**: [GitHub Issues](https://github.com/Miya555orz/PaperLens/issues)
+- 🛠 **Pull Requests**: [CONTRIBUTING.md](./CONTRIBUTING.md)
+
+<a href="https://github.com/Miya555orz/PaperLens/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Miya555orz/PaperLens" alt="PaperLens Contributors" />
+</a>
+
+---
+
+## 📄 License
+
+[MIT License](./LICENSE) © 2026 [Miya555orz](https://github.com/Miya555orz)
 
 <div align="center">
   <br />
-  If <strong>PaperLens</strong> makes reading research papers faster and calmer, please consider giving it a ⭐ <strong>Star</strong>!
+  If <strong>PaperLens</strong> helps you read papers faster with zero cloud lock-in, consider giving it a ⭐ <strong>Star</strong>!
 </div>

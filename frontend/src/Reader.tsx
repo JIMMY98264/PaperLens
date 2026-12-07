@@ -237,7 +237,11 @@ export default function Reader({ paper, viewport, sectionId, flash, activeAnchor
           </button>
         ))}
         {!staticDemo && <button type="button" className="button small" disabled={splitPdf.exportingTranslated || splitPdf.readyPages.size === 0}
-          onClick={() => void splitPdf.exportTranslatedPdf()} title={copy.exportTranslatedPdf}>
+          onClick={() => void splitPdf.exportTranslatedPdf('dual')} title={copy.exportDualPdf}>
+          <Columns2 size={13} /><span className="split-btn-label">{copy.exportDualPdf}</span>
+        </button>}
+        {!staticDemo && <button type="button" className="button small" disabled={splitPdf.exportingTranslated || splitPdf.readyPages.size === 0}
+          onClick={() => void splitPdf.exportTranslatedPdf('single')} title={copy.exportTranslatedPdf}>
           <Download size={13} /><span className="split-btn-label">{copy.exportTranslatedPdf}</span>
         </button>}
         <button type="button" className={'button small' + (splitPanelsOpen ? ' active' : '')}

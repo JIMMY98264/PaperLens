@@ -289,7 +289,7 @@ def get_translated_pdf_page(paper_id: str, lang: str, page: int):
 
 
 @router.get("/{paper_id}/export/translated-pdf")
-def export_translated_pdf(paper_id: str, lang: str = "zh"):
+def export_translated_pdf(paper_id: str, lang: str = "zh", layout: str = "single", annotations: bool = True):
     from .main import PAPERS, read
 
     paper = read(paper_id)
@@ -297,14 +297,26 @@ def export_translated_pdf(paper_id: str, lang: str = "zh"):
         lang_code = pdf_translate.normalize_lang(lang)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    if layout not in ("single", "dual"):
+        raise HTTPException(422, "layout must be 'single' or 'dual'.")
     folder = PAPERS / paper_id
     original_path = folder / "original.pdf"
     if not paper.has_pdf or not original_path.is_file():
         raise HTTPException(404, "Original PDF not found.")
-    data = pdf_translate.build_merged_translated_pdf(original_path.read_bytes(), folder, lang_code)
-    filename = f"{_safe_filename(paper.title)}_{lang_code}.pdf"
+    raw = original_path.read_bytes()
+    if layout == "dual":
+        data = pdf_translate.build_side_by_side_bilingual_pdf(
+            raw, folder, lang_code, paper=paper, include_annotations=annotations
+        )
+        suffix = f"bilingual_{lang_code}"
+    else:
+        data = pdf_translate.build_merged_translated_pdf(
+            raw, folder, lang_code, paper=paper, include_annotations=annotations
+        )
+        suffix = lang_code
+    filename = f"{_safe_filename(paper.title)}_{suffix}.pdf"
     return Response(
         data,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=\"PaperLens_{lang_code}.pdf\"; filename*=UTF-8''{quote(filename)}"},
+        headers={"Content-Disposition": f"attachment; filename=\"PaperLens_{suffix}.pdf\"; filename*=UTF-8''{quote(filename)}"},
     )

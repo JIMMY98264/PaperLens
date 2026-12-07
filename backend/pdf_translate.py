@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pymupdf as fitz
 
-from . import research
+from . import pdf_export, research
 from .models import PaperDocument
 
 TARGET_LANGUAGES: dict[str, tuple[str, str]] = {
@@ -25,8 +25,20 @@ LANG_FONT_FAMILY: dict[str, str] = {
     "ko": '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif',
 }
 
-HEADING_RE = re.compile(r"^(?:\d+(?:\.\d+)*\.?\s+\S+|abstract|introduction|background|related work|method|methods|experiments?|results?|discussion|conclusion|references|acknowledg\w*|摘要|引言|背景|方法|实验|结果|结论|参考文献)$", re.I)
+HEADING_RE = re.compile(
+    r"^(?:\d+(?:\.\d+)*\.?\s+\S+|abstract|introduction|background|related work|method|methods|"
+    r"experiments?|results?|discussion|conclusion|references|acknowledg\w*|摘要|引言|背景|方法|实验|结果|结论|参考文献)$",
+    re.I,
+)
 CITATION_ONLY_RE = re.compile(r"^[\[\]\(\)\d,\s\-–—.]+$")
+MATH_FONT_RE = re.compile(r"(?:cmmi|cmsy|cmex|msbm|msam|math|symbol|stix|eufrak|txsy|txmi|pxmi|cambria\s*math)", re.I)
+EQUATION_SYNTAX_RE = re.compile(
+    r"(?:=\s*(?:softmax|concat|max|min|sin|cos|tan|exp|log|arg\s*max|arg\s*min|sum|prod)\b|"
+    r"\b(?:MultiHead|Attention|LayerNorm|Sublayer|FFN|PE)\s*\(|"
+    r"[∈∀∃∑∏∫√≤≥≠≈×→←↔]|"
+    r"=\s*[^=]{1,65}\(\d+\)\s*$)",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +58,53 @@ def normalize_lang(lang: str) -> str:
     return code
 
 
+def _three_line_table_rects(page: fitz.Page) -> list[fitz.Rect]:
+    """Detect academic booktabs / three-line tables from stacked horizontal vector rules."""
+    bounds = page.rect
+    rules: list[fitz.Rect] = []
+    for drawing in page.get_drawings():
+        rect = fitz.Rect(drawing["rect"]) & bounds
+        if rect.width >= 110 and rect.height <= 3.5 and rect.y0 > 45 and rect.y1 < bounds.height - 45:
+            rules.append(rect)
+    if len(rules) < 2:
+        return []
+    rules.sort(key=lambda r: (r.y0, r.x0))
+    # Merge nearly co-linear horizontal rules (e.g. split table header rules)
+    merged_rules: list[fitz.Rect] = []
+    for r in rules:
+        if merged_rules and abs(r.y0 - merged_rules[-1].y0) < 4.0 and r.x0 <= merged_rules[-1].x1 + 25:
+            merged_rules[-1] = merged_rules[-1] | r
+        else:
+            merged_rules.append(r)
+
+    tables: list[fitz.Rect] = []
+    used = [False] * len(merged_rules)
+    for i, top in enumerate(merged_rules):
+        if used[i]:
+            continue
+        group = [top]
+        used[i] = True
+        for j in range(i + 1, len(merged_rules)):
+            if used[j]:
+                continue
+            cand = merged_rules[j]
+            # Same horizontal span (within tolerance) and reasonable table height
+            overlap_x = min(top.x1, cand.x1) - max(top.x0, cand.x0)
+            if overlap_x >= min(top.width, cand.width) * 0.65 and (cand.y1 - group[-1].y0) <= 260:
+                group.append(cand)
+                used[j] = True
+        if len(group) >= 2:
+            box = fitz.Rect(
+                min(r.x0 for r in group) - 6,
+                min(r.y0 for r in group) - 2,
+                max(r.x1 for r in group) + 6,
+                max(r.y1 for r in group) + 2,
+            ) & bounds
+            if 22 <= box.height <= bounds.height * 0.72:
+                tables.append(box)
+    return tables
+
+
 def _protected_figure_rects(page: fitz.Page) -> list[fitz.Rect]:
     bounds = page.rect
     protected: list[fitz.Rect] = []
@@ -59,9 +118,17 @@ def _protected_figure_rects(page: fitz.Page) -> list[fitz.Rect]:
         clusters = []
     for box in clusters:
         rect = fitz.Rect(box) & bounds
-        # Protect multi-element vector figures/charts while ignoring thin rules or full-page borders.
-        if rect.width >= 85 and rect.height >= 65 and rect.get_area() < 0.78 * bounds.get_area():
+        if rect.width >= 85 and rect.height >= 60 and rect.get_area() < 0.78 * bounds.get_area():
             protected.append(rect)
+    try:
+        found_tables = page.find_tables()
+        for tbl in getattr(found_tables, "tables", ()) or ():
+            rect = fitz.Rect(tbl.bbox) & bounds
+            if rect.width >= 80 and rect.height >= 28 and rect.get_area() < 0.78 * bounds.get_area():
+                protected.append(rect)
+    except Exception:
+        pass
+    protected.extend(_three_line_table_rects(page))
     return protected
 
 
@@ -70,15 +137,16 @@ def _inside_protected(rect: fitz.Rect, protected: list[fitz.Rect]) -> bool:
     if area <= 0:
         return False
     for box in protected:
-        if (rect & box).get_area() / area > 0.35:
+        if (rect & box).get_area() / area > 0.30:
             return True
     return False
 
 
-def _clean_block_text(block: dict) -> tuple[str, float, bool]:
+def _clean_block_text(block: dict) -> tuple[str, float, bool, float]:
     lines_out: list[str] = []
     sizes: list[tuple[float, int]] = []
     bold_chars = 0
+    math_chars = 0
     total_chars = 0
     for line in block.get("lines", ()):
         parts: list[str] = []
@@ -91,10 +159,12 @@ def _clean_block_text(block: dict) -> tuple[str, float, bool]:
             if count:
                 sizes.append((float(span.get("size", 10.0)), count))
                 total_chars += count
-                font = str(span.get("font", "")).lower()
+                font = str(span.get("font", ""))
                 flags = int(span.get("flags", 0))
-                if (flags & 16) or "bold" in font or "medi" in font or "black" in font:
+                if (flags & 16) or "bold" in font.lower() or "medi" in font.lower() or "black" in font.lower():
                     bold_chars += count
+                if MATH_FONT_RE.search(font):
+                    math_chars += count
         joined = "".join(parts).strip()
         if joined:
             lines_out.append(joined)
@@ -112,34 +182,45 @@ def _clean_block_text(block: dict) -> tuple[str, float, bool]:
     else:
         weighted = 10.0
     is_bold = total_chars > 0 and (bold_chars / total_chars) >= 0.65
-    return merged, max(7.0, min(22.0, weighted)), is_bold
+    math_ratio = (math_chars / total_chars) if total_chars else 0.0
+    return merged, max(7.0, min(22.0, weighted)), is_bold, math_ratio
 
 
-def _is_translatable(text: str, rect: fitz.Rect, page_rect: fitz.Rect) -> bool:
+def _is_translatable(text: str, rect: fitz.Rect, page_rect: fitz.Rect, math_ratio: float) -> bool:
     if not text or len(text) < 4:
         return False
     # Ignore vertical margin watermarks (e.g., arXiv sidebar stamps).
     if rect.width < 28 and rect.height > 90:
         return False
-    # Ignore isolated page numbers in top/bottom margins.
+    # Ignore isolated page numbers / running headers in top/bottom margins.
     if (rect.y1 < 44 or rect.y0 > page_rect.height - 44) and len(text) < 20:
         return False
     if CITATION_ONLY_RE.match(text):
         return False
-    # Keep author/affiliation email blocks in original form.
     if "@" in text and len(text) < 95:
         return False
-    letters = sum(1 for ch in text if ch.isalpha() or ("\u3400" <= ch <= "\u9fff") or ("\u3040" <= ch <= "\u30ff") or ("\uac00" <= ch <= "\ud7af"))
+    # Protect display equations and math-heavy formula fragments.
+    if math_ratio >= 0.20 and len(text) < 200:
+        return False
+    if len(text) < 140 and EQUATION_SYNTAX_RE.search(text):
+        return False
+    # Protect short equation/table rows dominated by digits or operators.
+    digits = sum(1 for ch in text if ch.isdigit())
+    if len(text) < 110 and digits / max(1, len(text)) > 0.25 and not re.match(r"^(?:Table|Fig\.?|Figure|表|图)\s+\d+", text, re.I):
+        return False
+    letters = sum(
+        1 for ch in text
+        if ch.isalpha() or ("\u3400" <= ch <= "\u9fff") or ("\u3040" <= ch <= "\u30ff") or ("\uac00" <= ch <= "\ud7af")
+    )
     non_space = sum(1 for ch in text if not ch.isspace())
     if non_space == 0:
         return False
     ratio = letters / non_space
-    # Keep headings even if relatively short, otherwise require meaningful prose.
     if HEADING_RE.match(text) and letters >= 3:
         return True
     if len(text) < 16 or letters < 8:
         return False
-    if ratio < 0.42:
+    if ratio < 0.45:
         return False
     return True
 
@@ -148,28 +229,50 @@ def extract_page_blocks(page: fitz.Page) -> list[PageBlock]:
     bounds = page.rect
     protected = _protected_figure_rects(page)
     raw = page.get_text("dict", flags=fitz.TEXT_DEHYPHENATE | fitz.TEXTFLAGS_TEXT)
-    blocks: list[PageBlock] = []
+    candidates: list[PageBlock] = []
     for block in raw.get("blocks", ()):
         if block.get("type") != 0:
             continue
         rect = fitz.Rect(block["bbox"]) & bounds
         if rect.is_empty or _inside_protected(rect, protected):
             continue
-        text, font_size, is_bold = _clean_block_text(block)
-        if not _is_translatable(text, rect, bounds):
+        text, font_size, is_bold, math_ratio = _clean_block_text(block)
+        if not _is_translatable(text, rect, bounds, math_ratio):
             continue
-        # Detect roughly centered title/caption blocks.
         center_offset = abs((rect.x0 + rect.x1) / 2 - bounds.width / 2)
         centered = center_offset < bounds.width * 0.06 and rect.width < bounds.width * 0.84 and font_size >= 11.5
-        blocks.append(PageBlock(
-            id=f"b{len(blocks)}",
+        candidates.append(PageBlock(
+            id="",
             rect=rect,
             text=text,
             font_size=font_size,
             bold=is_bold,
             centered=centered,
         ))
-    return blocks
+    # Drop overlapping math/subscript blocks that would collide during redaction.
+    filtered: list[PageBlock] = []
+    for i, blk in enumerate(candidates):
+        overlap_conflict = False
+        for j, other in enumerate(candidates):
+            if i == j:
+                continue
+            inter = (blk.rect & other.rect).get_area()
+            if inter > 0 and inter / max(1.0, min(blk.rect.get_area(), other.rect.get_area())) > 0.25:
+                # Keep the larger prose block only if it doesn't wrap an inline equation cluster;
+                # drop both if they are tightly stacked formula fragments.
+                if blk.rect.get_area() < other.rect.get_area() or (blk.rect.height < 26 and other.rect.height < 26):
+                    overlap_conflict = True
+                    break
+        if not overlap_conflict:
+            filtered.append(PageBlock(
+                id=f"b{len(filtered)}",
+                rect=blk.rect,
+                text=blk.text,
+                font_size=blk.font_size,
+                bold=blk.bold,
+                centered=blk.centered,
+            ))
+    return filtered
 
 
 def _chunk_blocks(blocks: list[PageBlock], max_chars: int = 5500) -> list[list[PageBlock]]:
@@ -218,6 +321,19 @@ async def translate_blocks(
     return translated
 
 
+def _safe_box_for_block(block: PageBlock, all_blocks: list[PageBlock], bounds: fitz.Rect) -> fitz.Rect:
+    """Keep box strictly within its column width and never collide vertically with the block below."""
+    extra_h = 3.0 if block.rect.height < block.font_size * 1.9 else 1.5
+    max_y1 = min(bounds.height - 5.0, block.rect.y1 + extra_h)
+    for other in all_blocks:
+        if other.id == block.id:
+            continue
+        horiz_overlap = min(block.rect.x1, other.rect.x1) - max(block.rect.x0, other.rect.x0)
+        if horiz_overlap > 4.0 and other.rect.y0 >= block.rect.y1 - 1.5:
+            max_y1 = min(max_y1, max(block.rect.y1, other.rect.y0 - 1.5))
+    return fitz.Rect(block.rect.x0, block.rect.y0, block.rect.x1, max_y1)
+
+
 def render_translated_page_pdf(
     original_pdf_bytes: bytes,
     page_number: int,
@@ -237,7 +353,6 @@ def render_translated_page_pdf(
         to_replace = [block for block in blocks if translations.get(block.id)]
         if to_replace:
             for block in to_replace:
-                # Pad redaction slightly so descenders/ascenders of original glyphs are cleanly removed.
                 redact_rect = fitz.Rect(
                     max(0.0, block.rect.x0 - 0.8),
                     max(0.0, block.rect.y0 - 0.8),
@@ -251,25 +366,27 @@ def render_translated_page_pdf(
             )
             for block in to_replace:
                 text = translations[block.id]
-                # Give slightly extra vertical breathing room when safe (e.g., short single lines),
-                # while insert_htmlbox automatically scales down if translated text is longer.
-                extra_h = 3.0 if block.rect.height < block.font_size * 1.9 else 1.5
-                box = fitz.Rect(
-                    block.rect.x0,
-                    block.rect.y0,
-                    block.rect.x1,
-                    min(bounds.height - 4.0, block.rect.y1 + extra_h),
-                )
-                base_size = round(max(7.2, min(18.0, block.font_size * (0.94 if lang_code in {"zh", "ja", "ko"} else 0.96))), 2)
+                box = _safe_box_for_block(block, blocks, bounds)
+                base_size = round(max(7.0, min(18.0, block.font_size * (0.93 if lang_code in {"zh", "ja", "ko"} else 0.95))), 2)
                 weight = "700" if block.bold else "400"
                 align = "center" if block.centered else "left"
+                safe_html = f"<div>{html.escape(text)}</div>"
                 css = (
                     f"* {{ margin: 0; padding: 0; font-family: {font_family}; "
-                    f"font-size: {base_size}pt; font-weight: {weight}; line-height: 1.28; "
+                    f"font-size: {base_size}pt; font-weight: {weight}; line-height: 1.26; "
                     f"color: #141820; text-align: {align}; word-break: break-word; }}"
                 )
-                safe_html = f"<div>{html.escape(text)}</div>"
-                page.insert_htmlbox(box, safe_html, css=css)
+                spare, _ = page.insert_htmlbox(box, safe_html, css=css)
+                if spare < 0:
+                    # Clean retry with tighter leading so long translations never clip.
+                    page.draw_rect(box, color=None, fill=(1, 1, 1))
+                    tight_size = round(max(5.8, base_size * 0.82), 2)
+                    tight_css = (
+                        f"* {{ margin: 0; padding: 0; font-family: {font_family}; "
+                        f"font-size: {tight_size}pt; font-weight: {weight}; line-height: 1.14; "
+                        f"color: #141820; text-align: {align}; word-break: break-word; }}"
+                    )
+                    page.insert_htmlbox(box, safe_html, css=tight_css)
         data = out.tobytes(garbage=3, deflate=True)
         out.close()
         return data
@@ -295,22 +412,141 @@ def list_cached_pages(paper_folder: Path, target_lang: str) -> list[int]:
     return sorted(pages)
 
 
-def build_merged_translated_pdf(original_pdf_bytes: bytes, paper_folder: Path, target_lang: str) -> bytes:
-    """Merge cached translated pages with original pages (fallback for untranslated pages) into one downloadable PDF."""
+def _overlay_annotations_on_rect(page: fitz.Page, paper: PaperDocument, page_number: int, target_rect: fitz.Rect):
+    """Write native clickable PDF highlights & area rectangles mapped into target_rect."""
+    for item in paper.annotations:
+        if item.page != page_number or not item.rects:
+            continue
+        quads = [
+            fitz.Rect(
+                target_rect.x0 + rect.x * target_rect.width,
+                target_rect.y0 + rect.y * target_rect.height,
+                target_rect.x0 + (rect.x + rect.w) * target_rect.width,
+                target_rect.y0 + (rect.y + rect.h) * target_rect.height,
+            ).quad
+            for rect in item.rects
+        ]
+        if item.kind == "area":
+            for quad in quads:
+                mark = page.add_rect_annot(quad.rect)
+                mark.set_colors(stroke=pdf_export.COLORS[item.color], fill=pdf_export.COLORS[item.color])
+                mark.set_info(title="PaperLens", content=pdf_export.popup_text(item))
+                mark.update(opacity=0.28)
+        else:
+            mark = page.add_highlight_annot(quads)
+            mark.set_colors(stroke=pdf_export.COLORS[item.color])
+            mark.set_info(title="PaperLens", content=pdf_export.popup_text(item))
+            mark.update(opacity=0.55)
+
+
+def _append_notes_appendix(pdf: fitz.Document, paper: PaperDocument, original_count: int):
+    if not (paper.annotations or paper.notes.strip() or paper.ai_summary):
+        return
+    appendix = pdf_export.Appendix(pdf)
+    appendix.cjk(pdf_export.MARGIN, 87, pdf_export.TITLE, 22)
+    appendix.cjk(pdf_export.MARGIN, 112, f"原文 {original_count} 页  /  批注 {len(paper.annotations)} 条", 10, pdf_export.MUTED)
+    appendix.y = 130
+    appendix.card("文献信息", [("", paper.title, pdf_export.INK)], pdf_export.COLORS["sky"])
+    if summary := paper.ai_summary:
+        appendix.card("AI 中文导读摘要" if summary.source == "llm" else "离线导读摘录", [
+            ("核心结论", summary.tldr, pdf_export.INK),
+            ("背景痛点", summary.background, pdf_export.INK),
+            ("核心方法", "\n".join(f"{idx}. {pt}" for idx, pt in enumerate(summary.method_points, 1)), pdf_export.INK),
+            ("实验结论", summary.results, pdf_export.INK),
+        ], pdf_export.COLORS["sky"])
+        for idea in summary.idea_highlights or ():
+            appendix.card("AI 核心句", [
+                ("原文", idea.quote, pdf_export.MUTED),
+                ("中文翻译", idea.translation, pdf_export.INK),
+                ("高亮原因", idea.reason, pdf_export.INK),
+            ], pdf_export.COLORS["emerald"], idea.page)
+    for item in paper.annotations:
+        appendix.card(pdf_export.annotation_label(item), [
+            ("原文", item.quote, pdf_export.MUTED),
+            ("中文翻译", item.translation, pdf_export.INK),
+            ("个人批注", item.comment, pdf_export.INK),
+        ], pdf_export.COLORS[item.color], item.page)
+    if paper.notes.strip():
+        appendix.card("自由笔记", [("", paper.notes, pdf_export.INK)], pdf_export.COLORS["sky"])
+
+
+def build_merged_translated_pdf(
+    original_pdf_bytes: bytes,
+    paper_folder: Path,
+    target_lang: str,
+    paper: PaperDocument | None = None,
+    include_annotations: bool = False,
+) -> bytes:
+    """Merge cached translated pages (fallback to original) into one downloadable PDF, optionally with native annotations."""
     lang_code = normalize_lang(target_lang)
     with fitz.open(stream=original_pdf_bytes, filetype="pdf") as src:
+        original_count = len(src)
         merged = fitz.open()
-        for page_index in range(len(src)):
+        for page_index in range(original_count):
             cached = cached_page_path(paper_folder, lang_code, page_index + 1)
+            loaded_cached = False
             if cached.is_file():
                 try:
                     with fitz.open(stream=cached.read_bytes(), filetype="pdf") as page_doc:
                         if len(page_doc) > 0:
                             merged.insert_pdf(page_doc, from_page=0, to_page=0)
-                            continue
+                            loaded_cached = True
                 except (OSError, RuntimeError, ValueError):
-                    pass
-            merged.insert_pdf(src, from_page=page_index, to_page=page_index)
+                    loaded_cached = False
+            if not loaded_cached:
+                merged.insert_pdf(src, from_page=page_index, to_page=page_index)
+            if include_annotations and paper is not None:
+                dest_page = merged[-1]
+                _overlay_annotations_on_rect(dest_page, paper, page_index + 1, dest_page.rect)
+        if include_annotations and paper is not None:
+            _append_notes_appendix(merged, paper, original_count)
         data = merged.tobytes(garbage=3, deflate=True)
         merged.close()
+        return data
+
+
+def build_side_by_side_bilingual_pdf(
+    original_pdf_bytes: bytes,
+    paper_folder: Path,
+    target_lang: str,
+    paper: PaperDocument | None = None,
+    include_annotations: bool = True,
+) -> bytes:
+    """Build a 2-up landscape PDF: Original page on the left, Layout-Preserved Translated page on the right."""
+    lang_code = normalize_lang(target_lang)
+    pad = 10.0
+    gutter = 10.0
+    with fitz.open(stream=original_pdf_bytes, filetype="pdf") as src:
+        original_count = len(src)
+        dual = fitz.open()
+        for page_index in range(original_count):
+            orig_page = src[page_index]
+            w, h = orig_page.rect.width, orig_page.rect.height
+            sheet = dual.new_page(width=w * 2 + pad * 2 + gutter, height=h + pad * 2)
+            sheet.draw_rect(sheet.rect, color=None, fill=(0.975, 0.98, 0.99))
+            left_rect = fitz.Rect(pad, pad, pad + w, pad + h)
+            right_rect = fitz.Rect(pad + w + gutter, pad, pad + w * 2 + gutter, pad + h)
+            sheet.draw_rect(left_rect, color=(0.86, 0.89, 0.93), fill=(1, 1, 1), width=0.5)
+            sheet.draw_rect(right_rect, color=(0.86, 0.89, 0.93), fill=(1, 1, 1), width=0.5)
+            sheet.show_pdf_page(left_rect, src, page_index)
+
+            cached = cached_page_path(paper_folder, lang_code, page_index + 1)
+            rendered_right = False
+            if cached.is_file():
+                try:
+                    with fitz.open(stream=cached.read_bytes(), filetype="pdf") as trans_doc:
+                        if len(trans_doc) > 0:
+                            sheet.show_pdf_page(right_rect, trans_doc, 0)
+                            rendered_right = True
+                except (OSError, RuntimeError, ValueError):
+                    rendered_right = False
+            if not rendered_right:
+                sheet.show_pdf_page(right_rect, src, page_index)
+
+            if include_annotations and paper is not None:
+                _overlay_annotations_on_rect(sheet, paper, page_index + 1, left_rect)
+        if include_annotations and paper is not None:
+            _append_notes_appendix(dual, paper, original_count)
+        data = dual.tobytes(garbage=3, deflate=True)
+        dual.close()
         return data
