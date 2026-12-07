@@ -1561,6 +1561,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   flex-direction: column;
   gap: 10px;
   padding-bottom: 12px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .walkthrough-toolbar {
@@ -1571,6 +1574,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--surface-elevated);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .walkthrough-badge {
@@ -1580,6 +1585,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--accent);
+  flex-wrap: wrap;
 }
 
 .walkthrough-actions {
@@ -1593,7 +1599,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-size: 12.8px;
   line-height: 1.72;
   color: var(--text);
+  min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .walkthrough-prose h2 {

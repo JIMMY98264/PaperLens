@@ -11,6 +11,7 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
   const rootRef = useRef<any>(null)
   const dragOrigin = useRef<{ x: number; y: number } | null>(null)
   const [status, setStatus] = useState<string>(copy.loadingMap)
+  const [ready, setReady] = useState(false)
   const [panning, setPanning] = useState(false)
   const [mapMode, setMapMode] = useState<'both' | 'orig' | 'zh'>('both')
   const hasZh = !!paper.mindmap_zh && Object.keys(paper.mindmap_zh).length > 0
@@ -20,6 +21,8 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
     let alive = true
     let frame = 0
     let resize: ResizeObserver | undefined
+    let lastSize = { w: 0, h: 0 }
+    setReady(false)
     setStatus(copy.loadingMap)
     Promise.all([import('markmap-lib/no-plugins'), import('markmap-view')]).then(async ([lib, view]) => {
       if (!alive) return
@@ -60,12 +63,13 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
         ? ['#a882ff', '#4ade80', '#7dd3fc', '#eab308', '#a1a1aa']
         : ['#6246ea', '#0d9488', '#2563eb', '#d97706', '#52525b']
       const branches = new Map<string, number>()
+      // Render initial layout with duration: 0 so nodes never flash bunched up at (0, 0).
       const instance = view.Markmap.create(element, {
         initialExpandLevel: 3,
         autoFit: false,
         pan: true,
         zoom: true,
-        duration: 200,
+        duration: 0,
         fitRatio: .90,
         maxInitialScale: 1.15,
         maxWidth: 245,
@@ -82,13 +86,26 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
       map.current = instance
       await instance.setData(root)
       if (!alive) return
-      if (element.clientWidth > 0 && element.clientHeight > 0) await instance.fit()
+      // Wait two animation frames so foreignObject text metrics settle cleanly before fit().
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
       if (!alive) return
+      if (element.clientWidth > 0 && element.clientHeight > 0) {
+        await instance.fit()
+        lastSize = { w: element.clientWidth, h: element.clientHeight }
+      }
+      if (!alive) return
+      instance.setOptions({ duration: 180 })
       setStatus('')
+      setReady(true)
       resize = new ResizeObserver(() => {
+        const w = element.clientWidth
+        const h = element.clientHeight
+        if (w <= 0 || h <= 0) return
+        if (Math.abs(w - lastSize.w) < 4 && Math.abs(h - lastSize.h) < 4) return
+        lastSize = { w, h }
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(() => {
-          if (element.clientWidth > 0 && element.clientHeight > 0) void instance.fit()
+          if (alive && element.clientWidth > 0 && element.clientHeight > 0) void instance.fit()
         })
       })
       resize.observe(element)
@@ -119,6 +136,7 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
 
   return <div className={'map-stage map-mode-' + mapMode + (panning ? ' panning' : '')}>
     <svg ref={svg} className="map-svg" aria-label={copy.logicMap}
+      style={{ opacity: ready ? 1 : 0, transition: 'opacity 140ms ease' }}
       onPointerDown={event => {
         dragOrigin.current = { x: event.clientX, y: event.clientY }
         setPanning(true)
