@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, RefObject, ReactNode } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, Columns2, Download, FileText, Hash, Highlighter, Languages, PanelLeft, Scan, Search, Square, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, Columns2, Download, FileText, Hash, Highlighter, Languages, PanelLeft, PanelLeftClose, PanelLeftOpen, Scan, Search, Square, X } from 'lucide-react'
 import type { Copy, Lang } from './i18n'
 import MathText from './MathText'
 import PdfPages from './PdfPages'
@@ -35,6 +35,8 @@ type ReaderProps = {
   splitPdf: SplitPdfState
   splitPanelsOpen: boolean
   toggleSplitPanels: () => void
+  leftCollapsed: boolean
+  toggleLeftCollapsed: () => void
   saveArea: (page: number, rect: HighlightRect) => void
   annotatePage: (page: number) => void
   pageChange: (page: number) => void
@@ -124,7 +126,7 @@ function InlineText({ paragraph, paper, query, activeAnchors, select, annotation
 export default function Reader({ paper, viewport, sectionId, flash, activeAnchors, copy, lang, select, changeSection,
   mode, changeMode, destination, bilingual, toggleBilingual, translated, translationStatus, selectionAction,
   saveAnnotation, translateAnnotation, openAnnotation, orderedIdeas, openIdea, activeIdea, splitPdf, splitPanelsOpen, toggleSplitPanels,
-  annotatePage, pageChange, activeAnnotation, saveArea, summary }: ReaderProps) {
+  leftCollapsed, toggleLeftCollapsed, annotatePage, pageChange, activeAnnotation, saveArea, summary }: ReaderProps) {
   const [query, setQuery] = useState('')
   const [current, setCurrent] = useState(1)
   const [count, setCount] = useState(0)
@@ -213,13 +215,21 @@ export default function Reader({ paper, viewport, sectionId, flash, activeAnchor
 
   return <main className="pane reader" aria-label={copy.reader}>
     <div className="pane-bar">
-      {paper.has_pdf ? <div className="segmented reader-mode" aria-label={copy.reader}>
-        <button aria-pressed={mode === 'pdf'} className={mode === 'pdf' ? 'active' : ''} onClick={() => changeMode('pdf')}>{copy.pdfView}</button>
-        <button aria-pressed={mode === 'split'} className={mode === 'split' ? 'active' : ''} onClick={() => changeMode('split')}>
-          <Columns2 size={13} />{copy.splitPdfView}
-        </button>
-        <button aria-pressed={mode === 'reflow'} className={mode === 'reflow' ? 'active' : ''} onClick={() => changeMode('reflow')}>{copy.reflow}</button>
-      </div> : <div className="reader-title-mini"><BookOpen size={14} /><span>{paper.title}</span></div>}
+      <div className="reader-bar-left">
+        {mode !== 'split' && <button type="button" className={'icon-button mini-icon nav-collapse-btn' + (leftCollapsed ? ' active' : '')}
+          title={(leftCollapsed ? copy.expandNav : copy.collapseNav) + ' (Ctrl+\\)'}
+          aria-label={leftCollapsed ? copy.expandNav : copy.collapseNav}
+          aria-pressed={leftCollapsed} onClick={toggleLeftCollapsed}>
+          {leftCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+        </button>}
+        {paper.has_pdf ? <div className="segmented reader-mode" aria-label={copy.reader}>
+          <button aria-pressed={mode === 'pdf'} className={mode === 'pdf' ? 'active' : ''} onClick={() => changeMode('pdf')}>{copy.pdfView}</button>
+          <button aria-pressed={mode === 'split'} className={mode === 'split' ? 'active' : ''} onClick={() => changeMode('split')}>
+            <Columns2 size={13} />{copy.splitPdfView}
+          </button>
+          <button aria-pressed={mode === 'reflow'} className={mode === 'reflow' ? 'active' : ''} onClick={() => changeMode('reflow')}>{copy.reflow}</button>
+        </div> : <div className="reader-title-mini"><BookOpen size={14} /><span>{paper.title}</span></div>}
+      </div>
       {mode === 'pdf' || mode === 'split' ? <div className="pdf-toolbar-actions">
       {mode === 'split' && <>
         <select className="pdf-zoom pdf-lang-select" aria-label={copy.targetPdfLang} title={copy.targetPdfLang}

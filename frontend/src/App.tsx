@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import {
   BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Download, FileText, FolderInput,
-  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, NotebookPen, RefreshCw, ScanLine, Settings, Sigma,
+  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, NotebookPen, PanelLeftClose, RefreshCw, ScanLine, Settings, Sigma,
   Sparkles, Sun, Table2, Upload, X,
 } from 'lucide-react'
 import { getCopy } from './i18n'
@@ -83,6 +83,7 @@ export default function App() {
   const [sectionId, setSectionId] = useState('')
   const [flash, setFlash] = useState('')
   const [width, setWidth] = useState(28)
+  const [leftCollapsed, setLeftCollapsed] = useState(() => localStorage.getItem('paperlens.leftCollapsed') === 'true')
   const [modal, setModal] = useState<ModalValue | null>(null)
   const [mode, setMode] = useState<ReadingMode>('pdf')
   const [splitPanelsOpen, setSplitPanelsOpen] = useState(false)
@@ -129,6 +130,21 @@ export default function App() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
     localStorage.setItem('paperlens.lang', lang)
   }, [lang])
+
+  useEffect(() => {
+    localStorage.setItem('paperlens.leftCollapsed', String(leftCollapsed))
+  }, [leftCollapsed])
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === '\\') {
+        event.preventDefault()
+        setLeftCollapsed(value => !value)
+      }
+    }
+    window.addEventListener('keydown', onShortcut)
+    return () => window.removeEventListener('keydown', onShortcut)
+  }, [])
 
   useEffect(() => {
     function closeExport(event: PointerEvent) {
@@ -773,18 +789,24 @@ export default function App() {
         <button className={mobilePane === 'reader' ? 'active' : ''} onClick={() => setMobilePane('reader')}><BookOpen size={15} />{copy.reader}</button>
         <button className={mobilePane === 'inspector' ? 'active' : ''} onClick={() => setMobilePane('inspector')}><Images size={15} />{copy.inspector}</button>
       </nav>
-      <div className={'workspace show-' + mobilePane + (mode === 'split' && !splitPanelsOpen ? ' split-focus' : '')}
-        ref={workspace} style={mode === 'split' && !splitPanelsOpen ? undefined : { gridTemplateColumns: width + '% 10px minmax(0, 1fr) 29%' }}>
+      <div className={'workspace show-' + mobilePane + (mode === 'split' && !splitPanelsOpen ? ' split-focus' : leftCollapsed ? ' left-collapsed' : '')}
+        ref={workspace} style={mode === 'split' && !splitPanelsOpen ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 29%' : width + '% 10px minmax(0, 1fr) 29%' }}>
         <aside className="pane navigation" aria-label={copy.navigation}>
           <div className="pane-bar">
             <div className="segmented" role="tablist" aria-label={copy.navigation}>
               <button className={left === 'map' ? 'active' : ''} aria-pressed={left === 'map'} onClick={() => setLeft('map')}><GitFork size={13} />{copy.logicMap}</button>
               <button className={left === 'outline' ? 'active' : ''} aria-pressed={left === 'outline'} onClick={() => setLeft('outline')}><List size={14} />{copy.outline}</button>
             </div>
-            {!staticDemo && <button className="icon-button mini-icon" title={copy.refreshMap} aria-label={copy.refreshMap} disabled={!!busy}
-              onClick={() => void runRegenerate(settings)}>
-              <RefreshCw size={13} />
-            </button>}
+            <div className="nav-bar-actions">
+              {!staticDemo && <button className="icon-button mini-icon" title={copy.refreshMap} aria-label={copy.refreshMap} disabled={!!busy}
+                onClick={() => void runRegenerate(settings)}>
+                <RefreshCw size={13} />
+              </button>}
+              <button className="icon-button mini-icon" title={copy.collapseNav + ' (Ctrl+\\)'} aria-label={copy.collapseNav}
+                onClick={() => setLeftCollapsed(true)}>
+                <PanelLeftClose size={14} />
+              </button>
+            </div>
           </div>
           {left === 'map' ? <Mindmap paper={paper} jump={jump} theme={theme} copy={copy} /> : <nav className="outline" aria-label={copy.outline}>
             {paper.sections.map(section => <button key={section.id} className={sectionId === section.id ? 'current' : ''}
@@ -831,7 +853,9 @@ export default function App() {
           saveAnnotation={saveAnnotation} translateAnnotation={translateDraft} openAnnotation={openAnnotation}
           activeAnnotation={focusedAnnotation?.id || ''} orderedIdeas={orderedIdeas} openIdea={openIdea}
           activeIdea={focusedIdea?.index ?? null} splitPdf={splitPdf} splitPanelsOpen={splitPanelsOpen}
-          toggleSplitPanels={() => setSplitPanelsOpen(value => !value)} saveArea={(page, rect: HighlightRect) => {
+          toggleSplitPanels={() => setSplitPanelsOpen(value => !value)}
+          leftCollapsed={leftCollapsed} toggleLeftCollapsed={() => setLeftCollapsed(value => !value)}
+          saveArea={(page, rect: HighlightRect) => {
             void saveAnnotation(newAnnotation(page, { kind: 'area', rects: [rect] })).catch(() => setError(copy.annotationFailed))
           }} annotatePage={annotatePage} pageChange={setCurrentPage} activeAnchors={selected} copy={copy} lang={lang} changeSection={setSectionId} select={showAnchor} />
 
