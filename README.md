@@ -1,116 +1,211 @@
-# PaperLens 3.1
+<div align="center">
 
-PaperLens 是本地优先的中英文学术 PDF 阅读工作台。原版与精排阅读、可拖拽逻辑导图、图表对照、段落翻译、原文溯源问答和 Obsidian 笔记在同一窗口联动。
+<h1>PaperLens</h1>
 
-PaperLens is a local-first academic PDF workbench for Chinese and English papers. It links the original PDF and reflowed text with a draggable logic map, an asset inspector, grounded Q&A, and Obsidian notes.
+<p><strong>本地优先的科研论文精读工作台 — 原版与多语种排版保留对照 PDF、双语逻辑导图、AI 核心句解析、图表公式固定对照与 Zotero 级批注导出</strong></p>
 
-<!-- Demo GIF placeholder: ![PaperLens walkthrough](docs/demo.gif) -->
+<p>
+  <a href="./README.md"><b>简体中文</b></a> ·
+  <a href="./README_EN.md">English</a> ·
+  <a href="#-快速开始">快速开始</a> ·
+  <a href="#-核心亮点">核心亮点</a> ·
+  <a href="#-系统架构">系统架构</a> ·
+  <a href="./CHANGELOG.md">更新日志</a>
+</p>
 
-## 快速启动 · Quick Start
+<p>
+  <a href="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/PyMuPDF-Layout%20PDF-ef4444" alt="PyMuPDF" />
+</p>
 
-**Windows**（Python 3.10+，Node.js 20.19+ 或 22.12+）
+<br />
 
-双击 `start.bat`。首次运行会安装依赖，随后打开 [PaperLens](http://127.0.0.1:5173/)。关闭两个终端窗口可停止服务。
+<img src="docs/assets/hero-dark.png" alt="PaperLens 深色工作台：双语逻辑导图、原版 PDF 核心句高亮与右侧 AI 解析批注卡片" width="100%" />
 
-Double-click `start.bat`. The first run installs dependencies and opens PaperLens in your browser. Close both server windows to stop the app.
+<p><sub>深空暗色工作台：左栏双语交互式导图 · 中栏原版 PDF 自动标出核心句 · 右栏 AI 核心句译文/高亮原因与个人批注卡片联动</sub></p>
 
-也可以从 PaperLens 目录打开两个 PowerShell 终端。 / To start manually, use two PowerShell terminals from the PaperLens folder.
+</div>
 
-**后端 · Backend**
+---
 
+## 为什么做 PaperLens？
+
+读顶会英文论文时，常见痛点往往是割裂的：
+- **频繁上下翻页**：正文读到 `see Fig. 1 / Table 2 / Eq. (3)`，来回滚动瞬间打断思路；
+- **翻译破坏排版**：整段丢进网页翻译，公式、图表和双栏结构全碎；
+- **划完重点忘了为什么划**：读完 15 页只剩满屏黄线，既没有中文导读，也导不出带原生批注的 PDF；
+- **隐私与依赖**：很多在线工具要求把未发表论文上传到云端服务器。
+
+**PaperLens** 把这些能力整合进一个 **100% 本地优先（Local-first）** 的单窗口三栏工作台：所有文献、缓存与批注都保存在你的本地磁盘，无 API 密钥时离线可用，接入任意 OpenAI 兼容接口（DeepSeek / 通义千问 / 硅基流动 / OpenAI / 本地模型）后即刻解锁完整 AI 精读体验。
+
+<div align="center">
+  <img src="docs/assets/guide-light.png" alt="PaperLens 浅色工作台：AI 中文导读摘要与 Figure 1 固定对照" width="100%" />
+  <p><sub>清透浅色模式：开篇 AI 中文导读卡（核心结论 / 背景痛点 / 核心方法 / 实验结论）与右栏图表固定对照</sub></p>
+</div>
+
+---
+
+## ✨ 核心亮点
+
+### 1. 左原 PDF · 右译文 PDF（排版保留，7 种语言任选）
+- 点击顶部 **`对照 PDF`**，自动展开全宽双栏同步阅读视图，**逐页严格对齐**。
+- 后端基于 PyMuPDF 识别图像与矢量图块（保护架构图、实验曲线与表格边框），仅擦除正文文字层并自适应重排写入目标语言译文，生成**真正的矢量可选中译文 PDF**。
+- 支持 **简体中文 / English / 日本語 / 한국어 / Français / Deutsch / Español** 任意切换，按页磁盘缓存，支持**全篇批量翻译**与一键 **`导出译文 PDF`**。
+
+### 2. AI 自动高亮核心句 + 右侧译文/高亮原因卡片
+- 打开论文即自动生成结构化 **AI 中文导读摘要**（核心结论、背景痛点、核心方法、实验结论）。
+- 在原版 PDF 上以青绿色高亮标出最关键的核心论点句；点击页面高亮或工具栏 **`↓ 下一处核心句`**，右侧自动定位对应的 **`✨ AI 核心句`** 卡片，直接展示 **原文摘录 + 学术中文翻译 + 高亮原因**，并支持一键 **`转为我的批注`**。
+
+### 3. 双语可拖拽逻辑导图（原文 / 中文 / 双语一键切换）
+- 自动提取论文五段式科研逻辑脉络（Research Problem → Motivation & Gap → Core Method → Key Experiments → Limitations）。
+- 原文节点下方附带逐节点中文对照，支持按住拖拽平移、滚轮缩放、全部展开/收起、**`双语 / 原文 / 中文`** 即时切换，以及点击节点跳转对应章节。
+
+### 4. 图表与公式固定对照（告别来回翻页）
+- 自动解析 `Figure / Table / Equation` 引用并裁剪高清图块（支持本地/云端 **MinerU** 精度升级与 **KaTeX** 公式渲染）。
+- 悬停或点击正文引用，右侧「图表对照」立即固定显示对应原图与图注，支持放大预览、复制图注与回跳 PDF 原页。
+
+### 5. Zotero 级原版 PDF 批注与导出
+- 直接在原版 PDF 上**划词选色高亮**、**划词即译并存入批注**、或使用 **`框选批注`** 标记图表与公式区域。
+- 右侧支持按标签/颜色筛选卡片、行内快速补充笔记、Markdown 自由笔记实时预览。
+- 一键 **`导出带批注原 PDF`**（保留原版页面，写入可点击的原生 PDF 高亮/框选批注，并附上自动分页的中英文批注与导读汇总附录）或 **`导出 Markdown`**（Obsidian 友好）。
+
+### 6. 本地离线可用 + arXiv 直连 + 静态演示导出
+- 支持直接拖入本地 PDF、输入 **arXiv 编号或链接**（如 `1706.03762`）一键导入、或导入 MinerU 目录。
+- 内置中英文双字 + 英文词元 **BM25 原文溯源问答**与离线导图/摘要，无 API 密钥也能完整阅读与批注。
+- 支持 `npm run build:demo` 生成零后端的便携静态演示站点（`dist-demo/`）。
+
+---
+
+## 📊 功能一览
+
+| 模块 | 核心能力 | 离线可用 | 接入 AI 后增强 |
+| :--- | :--- | :---: | :--- |
+| **原版 PDF 阅读** | PDF.js 高清画布 + 文字层选择 + 划词 4 色高亮 + 区域框选 | ✅ | 划词即译、核心句自动定位 |
+| **对照翻译 PDF** | 左侧原版 PDF + 右侧排版保留译文 PDF（7 种语言）+ 导出 | 缓存可离线 | 按页/全篇实时生成并缓存 |
+| **精排阅读模式** | 干净文本流 + 自定义本机字体 + 划词工具 | ✅ | 整节双语对照、术语上下文解释 |
+| **逻辑导图** | 可拖拽缩放 Markmap + 章节联动 | ✅ 离线结构 | AI 语义级导图 + 逐节点中英双语 |
+| **导读与核心句** | PDF 核心句定位 + 卡片联动 | ✅ 提取式 | AI 中文导读卡 + 每句译文与高亮原因 |
+| **图表与精读问答** | 图表公式裁剪对照 + BM25 证据检索 | ✅ | 基于原文证据的 AI 溯源回答 |
+| **导出与集成** | 带原生批注的 PDF / 译文 PDF / Obsidian Markdown | ✅ | 自动附带 AI 导读与中文译文汇总 |
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+- **Python** `3.10+`
+- **Node.js** `20.19+` 或 `22.12+`
+
+### 方式一：Windows 一键启动（推荐）
 ```powershell
-py -3 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
-& .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+git clone https://github.com/Miya555orz/PaperLens.git
+cd PaperLens
+.\start.bat
+```
+首次运行会自动创建 `.venv`、安装前后端依赖，并自动在浏览器打开 **`http://127.0.0.1:5173/`**。
+
+### 方式二：跨平台手动启动（Windows / macOS / Linux）
+
+**1. 启动后端（FastAPI + PyMuPDF，端口 `8000`）**
+```bash
+python -m venv .venv
+
+# Windows PowerShell
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+
+# macOS / Linux
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-**前端 · Frontend**
-
-```powershell
-Set-Location frontend
-npm.cmd ci
-npm.cmd run dev
+**2. 启动前端（React + Vite，端口 `5173`）**
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
-Vite proxies `/api` and `/static` to FastAPI on port 8000. The synthetic sample is seeded on first startup. Run `& .\.venv\Scripts\python.exe scripts\reparse_cache.py` with the backend stopped to migrate v1 PDF caches. It keeps the original PDFs and notes, rebuilds their offline maps, and retains the old metadata as `paper.v1.json`.
+打开 **`http://127.0.0.1:5173/`** 即可使用（首次启动会自动生成内置示例文献）。
 
-Vite 将 `/api` 和 `/static` 代理到 8000 端口。首次启动会加入示例论文。升级旧缓存时，可在后端停止后运行上述脚本。脚本保留 PDF、笔记和旧版元数据，并重建离线导图。
+---
 
-## 功能 · Features
+## ⚙️ 配置 AI 接口与 MinerU（可选）
 
-| 功能 / Feature | 本地服务 / Local app | 静态演示 / Static demo |
-| --- | --- | --- |
-| 原版 PDF、对照翻译 PDF、精排阅读、目录、可拖拽导图 / PDF, split bilingual PDF, reflow, outline, draggable mindmap | ✓ | 原版/精排/导图 / PDF, reflow, map |
-| 图表和公式联动、页内跳转 / Figures, tables, formulas, page jumps | ✓ | ✓ |
-| 一页精读、原文证据问答 / Digest, source-grounded Q&A | 离线提取或可选 AI / Offline extracts or optional AI | 预生成摘要与浏览器检索 / Prebuilt digests, browser search |
-| 双语与划词工具 / Bilingual and selection tools | 使用可选 AI 接口；摘录可离线 / Optional AI; offline quotes | 已缓存翻译与摘录 / Cached translations and quotes |
-| 导入 PDF、MinerU、arXiv / Imports | ✓ | — |
-| 中文导读、双语逻辑导图 / Chinese reading guide and bilingual logic map | 导入和打开时后台生成 / Generated in the background on import and open | 已缓存内容与离线摘录 / Cached content and offline extracts |
-| 原版 PDF 核心句高亮（含译文与高亮原因卡片） / Key ideas on original PDF with translation & reason cards | 优先使用 AI，支持离线定位 / AI-assisted with offline matching | 预生成 / Prebuilt |
-| 彩色批注、英译中、带批注 PDF 与译文 PDF 导出 / Annotation cards, translation, annotated & translated PDF export | ✓ | 本地批注与手填译文 / Local cards and manual translations |
-| 笔记与 Markdown 导出 / Notes and Markdown | 磁盘缓存 / Disk cache | 浏览器存储 / Browser storage |
+点击右上角 **设置（⚙️）**，可一键套用服务商预设并点击 **「测试连接」**：
 
-- **原版 PDF / Original PDF** — 上传 PDF 后默认打开原版，PDF.js 按需渲染高清画布和可选中的原文文字层。使用页首图表按钮或右栏的「查看 PDF 原页」联动定位。 Original pages open by default with a lazy-rendered HiDPI canvas and selectable text. Use a page's anchor pills or the Inspector's original-page action to navigate.
-- **对照 PDF / Split Bilingual PDF** — 左侧保持可划词、可批注的原版 PDF，右侧按页实时生成**保留图表与原始排版**的译文 PDF（支持 简体中文 / English / 日本語 / 한국어 / Français / Deutsch / Español 任选），并支持全篇翻译与「导出译文 PDF」。 Side-by-side original PDF and layout-preserving translated PDF with selectable target language (ZH / EN / JA / KO / FR / DE / ES), per-page disk cache, and full translated PDF export.
-- **精排 / Reflow** — 使用双语开关翻译当前章节，划词可解释术语、即时翻译或保存带页码的摘录。 Toggle bilingual mode for the current section. Text selection opens Explain, Translate, and Quote.
-- **精读问答 / Digest & QA** — 摘要与检索结果携带原文定位。无 AI 密钥时返回 BM25 匹配段落。 Digest and question results link to their source paragraphs. BM25 evidence search works without credentials.
-- **公式和其他排版 / Formulas and layout** — PyMuPDF 处理原版和常见版面。复杂版式或扫描件可用 MinerU 重解析，保留其公式的 LaTeX。 PyMuPDF handles standard layouts. Use MinerU for challenging or scanned PDFs and KaTeX rendering of extracted display formulas.
+| 预设服务商 | Base URL | 推荐模型示例 |
+| :--- | :--- | :--- |
+| **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| **通义千问 Qwen** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
+| **硅基流动 SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-72B-Instruct` |
+| **OpenAI / 任意兼容接口** | `https://api.openai.com/v1` | `gpt-4o-mini` |
 
-## 中文导读与核心句 · Reading guide and key ideas
+> **安全说明**：API Key 仅保存在你的当前浏览器 `localStorage`（也可通过环境变量 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 注入），PaperLens 不会将密钥或论文上传至任何第三方中转服务器。
 
-配置 AI 后，导入或打开论文会自动生成并缓存中文导读，为现有逻辑导图补充逐节点中文译文。导读卡位于原版与精排顶部，可以收起或重新生成。Markdown 和带批注 PDF 附录会包含导读内容。原版 PDF 用青绿色标出能在原页文字层核对的核心句。点击工具栏的高亮按钮可切换显示，点击相邻的向下箭头可跳到下一处。离线时也可定位原文中的候选句。
+复杂多栏公式或扫描版 PDF 可在设置中开启 **MinerU 精度升级**（支持本地 `mineru` CLI 或云端 `MINERU_API_TOKEN`）。
 
-With an AI key configured, importing or opening a paper starts a cached Chinese reading guide and adds Chinese translations below the original mindmap labels. The collapsible guide appears in both reading modes and in the Markdown and annotated PDF exports. Teal marks identify key sentences matched to the original PDF text. The PDF toolbar lets you toggle the marks and jump between them. Extractive highlights also work offline.
+---
 
-## 批注工作流 · Annotation studio
-
-在原版 PDF 或精排正文中划词，点色点即可保存高亮。也可选择「英译中」，在浮层里查看译文并存入批注。原版 PDF 工具栏的「框选批注」可标记图表和公式。点击页面高亮可跳到右侧卡片，在卡片上直接添加笔记。精排顶部的「纯文本字体」可切换预设或输入已安装的本机字体，选择会在刷新后保留。
-
-Select text on an original PDF page or in Reflow, then select a color to save a highlight. Translate into Chinese and save from the same bubble. Use **Area Select** for figures and formulas. Select a highlight to open its card and edit its note in place. The Reflow toolbar's **Reading Font** menu supports presets and installed font names and remembers your choice.
-
-「导出带批注原 PDF」会保留原版页面，写入可点击的原生高亮和便签，并附上中英文批注与笔记汇总。Markdown 导出也包含批注与翻译。自动翻译使用 AI 设置中的兼容接口。静态演示把批注和笔记保存在浏览器中，并支持 Markdown 导出。
-
-**Export Annotated PDF** adds native highlights and sticky notes to a copy of the original PDF and appends the bilingual annotation and notes summary. Markdown export includes the same annotation content. Automatic translation uses the configured AI provider. The static demo uses page images, supports area highlights and Reflow annotations, and stores cards and notes in the browser.
-
-## 架构 · Architecture
+## 🏗 系统架构
 
 ```mermaid
 flowchart LR
-  S["PDF · arXiv · MinerU"] --> P["PyMuPDF / MinerU extraction"]
-  P --> C["Local paper JSON · crops · page images"]
-  C --> R["React reader · Markmap · Inspector"]
-  C --> Q["BM25 evidence and extractive digest"]
-  Q --> R
-  Q -. optional .-> A["OpenAI-compatible API"]
-  A -. grounded answer .-> R
-  C --> D["Portable static demo"]
+  Input["PDF / arXiv / MinerU"] --> Parser["PyMuPDF & MinerU Parser"]
+  Parser --> Store["Local Workspace (data/papers/<id>)\nJSON · Crops · Translated PDF Cache"]
+  Store --> UI["React 19 + TypeScript Spatial UI\nPDF.js · Markmap · KaTeX · Notes"]
+  Store --> Search["Offline BM25 Retrieval\n(EN Tokens + CJK Bigrams)"]
+  Search --> UI
+  Store --> Translator["Layout-Preserving PDF Translator\n(Text-only Redaction + insert_htmlbox)"]
+  Translator -. "OpenAI-Compatible API" .-> LLM["DeepSeek / Qwen / OpenAI / Local LLM"]
+  LLM -. "Summary · Bilingual Map · Ideas · QA" .-> UI
+  Store --> Export["Native Annotated PDF · Translated PDF · Obsidian MD"]
 ```
 
-## 可选服务 · Optional services
+---
 
-在设置面板填写 OpenAI 兼容接口的地址、密钥和模型，或设置 PowerShell 环境变量 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`。可选择服务商预设、测试连接并查看错误。点击「保存配置」后，地址、模型和密钥会保存在当前浏览器。翻译、术语解释及 AI 摘要和问答在请求时发送有关片段。无密钥时可使用精排、离线导图、提取式精读和证据检索。
+## 🧪 测试与开发
 
-Choose a provider preset or enter the URL, key, and model in Settings. **Test Connection** checks the current values and shows provider errors. **Save Settings** stores the values in this browser. Environment defaults are also available through `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`. A provider receives relevant excerpts for translations, explanations, and AI-assisted digest or Q&A requests. The offline reader, mindmap, extractive digest, and evidence search require no key.
+项目内置 **17 项自动化后端测试**（覆盖双栏去连字符解析、中文封面/原生表格、arXiv 安全校验、CJK BM25 检索、批注与原生 PDF 导出、导读核心句缓存、双语导图、多语种排版保留 PDF 翻译与导出）与 GitHub Actions CI：
 
-MinerU 设置支持 PATH 上的 `mineru -p … -o …`，以及云服务 Token（可用 `MINERU_API_TOKEN`）。选择云模式会向 MinerU 发送当前 PDF。成功后使用兼容的 `*_content_list.json` 与图像，不改变原始 PDF 和笔记。 [MinerU API](https://mineru.net/doc/docs/index_en/)
+```bash
+# 运行全部后端测试
+python -m pytest -v
 
-MinerU supports a local `mineru -p … -o …` CLI or a cloud token (`MINERU_API_TOKEN`). Cloud mode uploads the selected PDF. A successful upgrade imports a compatible content list and images while preserving the original PDF and notes. [MinerU API](https://mineru.net/doc/docs/index_en/)
-
-## 静态演示 · Static demo
-
-在 `frontend` 中运行 `npm.cmd run build:demo`。脚本将缓存的文献和页面图像复制到 `public/demo/`，构建产物在 `dist-demo/`。可用任意静态 HTTP 服务器打开，包括子路径。通过 `PAPERLENS_DEMO_IDS` 指定逗号分隔的文献 ID，例如 `paperlens-demo`。准备共享构建产物前，请确认其中的 PDF 内容可分享。
-
-Run `npm.cmd run build:demo` in `frontend`. The builder writes cached paper content and page images to `public/demo/` and creates the portable site in `dist-demo/`. Serve that folder over HTTP. Set `PAPERLENS_DEMO_IDS` to a comma-separated allowlist, such as `paperlens-demo`. The export omits personal notes but includes the selected papers' content and rendered pages.
-
-## 验证 · Verification
-
-```powershell
-& .\.venv\Scripts\python.exe -m pytest -v
-Set-Location frontend
-cmd /c npm run build
-cmd /c npm run build:demo
+# 前端类型检查、常规构建与静态演示构建
+cd frontend
+npm run build
+npm run build:demo
 ```
 
-本地缓存默认位于 `data/papers/<paper_id>/`。使用 `PAPERLENS_DATA_DIR` 可指定其他位置。API 文档位于 [FastAPI Docs](http://127.0.0.1:8000/docs)。
+欢迎阅读 [CONTRIBUTING.md](./CONTRIBUTING.md) 参与开发或提交 Issue。
 
-The default cache is `data/papers/<paper_id>/`. Set `PAPERLENS_DATA_DIR` to override it. [FastAPI Docs](http://127.0.0.1:8000/docs)
+---
+
+## 🗺 路线图 · Roadmap
+
+- [x] 原版 PDF 划词 4 色高亮、区域框选与带批注原 PDF 导出
+- [x] AI 中文导读摘要、双语逻辑导图与核心句译文/高亮原因联动卡片
+- [x] 左侧原 PDF + 右侧任意语言排版保留译文 PDF 与导出
+- [ ] 多论文文献库标签管理与跨文献语义检索
+- [ ] Docker Compose 一键部署镜像
+- [ ] Zotero / BibTeX 引用导出与双向同步
+
+---
+
+## 📄 开源协议与致谢
+
+本项目基于 [MIT License](./LICENSE) 开源。
+
+感谢以下优秀开源项目的支撑：[PyMuPDF](https://pymupdf.readthedocs.io/)、[PDF.js](https://mozilla.github.io/pdf.js/)、[Markmap](https://markmap.js.org/)、[FastAPI](https://fastapi.tiangolo.com/)、[KaTeX](https://katex.org/) 与 [MinerU](https://github.com/opendatalab/MinerU)。
+
+<div align="center">
+  <br />
+  如果 <strong>PaperLens</strong> 帮你在读论文时省下了来回翻页的时间，欢迎点一个 ⭐ <strong>Star</strong> 支持！
+</div>
