@@ -17,23 +17,24 @@ export function summaryMarkdown(data: PaperSummary | null | undefined, copy: Cop
 }
 
 export default function SummaryCard({ copy, state }: { copy: Copy; state: SummaryState }) {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const data = state.data
   const hasContent = !!(data?.tldr || data?.background || data?.method_points.length || data?.results)
   const heading = hasContent && data?.source === 'offline' ? copy.summaryOffline : copy.summaryAi
 
-  return <section className="summary-card" aria-label={heading}>
-    <div className="summary-header">
-      <h2><Sparkles size={15} />{heading}</h2>
-      <div className="summary-controls">
+  return <section className={'summary-card' + (collapsed ? ' collapsed' : '')} aria-label={heading}>
+    <div className="summary-header" onClick={() => setCollapsed(value => !value)}>
+      <h2><Sparkles size={14} />{heading}</h2>
+      {collapsed && data?.tldr && <p className="summary-preview">{data.tldr}</p>}
+      <div className="summary-controls" onClick={e => e.stopPropagation()}>
         {!state.staticMode && !state.needsSettings && <button type="button" className="icon-button mini-icon"
           title={hasContent ? copy.summaryRegenerate : copy.summaryGenerate}
           aria-label={hasContent ? copy.summaryRegenerate : copy.summaryGenerate}
-          disabled={state.pending} onClick={state.regenerate}><RefreshCw size={14} /></button>}
+          disabled={state.pending} onClick={state.regenerate}><RefreshCw size={13} /></button>}
         <button type="button" className="icon-button mini-icon" aria-expanded={!collapsed}
           title={collapsed ? copy.summaryExpand : copy.summaryCollapse}
           aria-label={collapsed ? copy.summaryExpand : copy.summaryCollapse} onClick={() => setCollapsed(value => !value)}>
-          <ChevronDown size={16} className={collapsed ? '' : 'summary-chevron-up'} />
+          <ChevronDown size={15} className={collapsed ? '' : 'summary-chevron-up'} />
         </button>
       </div>
     </div>

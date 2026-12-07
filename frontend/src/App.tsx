@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import {
   BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Download, FileText, Folder, FolderInput,
-  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, Network, NotebookPen, PanelLeftClose, RefreshCw, ScanLine, Settings, Sigma,
+  GitFork, Globe, Image, Images, Languages, Library, List, Maximize2, Moon, Network, NotebookPen, PanelLeftClose, PanelRightClose, PanelRightOpen, RefreshCw, ScanLine, Settings, Sigma,
   Sparkles, Sun, Table2, Upload, X,
 } from 'lucide-react'
 import { getCopy } from './i18n'
@@ -84,8 +84,9 @@ export default function App() {
   const [selected, setSelected] = useState<string[]>([])
   const [sectionId, setSectionId] = useState('')
   const [flash, setFlash] = useState('')
-  const [width, setWidth] = useState(28)
+  const [width, setWidth] = useState(26)
   const [leftCollapsed, setLeftCollapsed] = useState(() => localStorage.getItem('paperlens.leftCollapsed') === 'true')
+  const [rightCollapsed, setRightCollapsed] = useState(() => localStorage.getItem('paperlens.rightCollapsed') === 'true')
   const [modal, setModal] = useState<ModalValue | null>(null)
   const [mode, setMode] = useState<ReadingMode>('pdf')
   const [splitPanelsOpen, setSplitPanelsOpen] = useState(false)
@@ -136,6 +137,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('paperlens.leftCollapsed', String(leftCollapsed))
   }, [leftCollapsed])
+
+  useEffect(() => {
+    localStorage.setItem('paperlens.rightCollapsed', String(rightCollapsed))
+  }, [rightCollapsed])
 
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
@@ -512,6 +517,7 @@ export default function App() {
     setFocusedAnnotation({ id })
     setNotesMode('cards')
     setRight('notes')
+    setRightCollapsed(false)
     setSplitPanelsOpen(true)
     setMobilePane('inspector')
   }, [])
@@ -521,6 +527,7 @@ export default function App() {
     setFocusedIdea({ index, seq: Date.now() })
     setNotesMode('cards')
     setRight('notes')
+    setRightCollapsed(false)
     setSplitPanelsOpen(true)
     setMobilePane('inspector')
   }, [])
@@ -529,6 +536,7 @@ export default function App() {
     setQuickDraft(newAnnotation(page))
     setNotesMode('cards')
     setRight('notes')
+    setRightCollapsed(false)
     setSplitPanelsOpen(true)
     setMobilePane('inspector')
   }, [])
@@ -739,47 +747,37 @@ export default function App() {
       </div>
     </div>}
 
-    <header className="topbar">
-      <div className="wordmark"><span className="logo"><ScanLine size={19} strokeWidth={2.2} /></span><span>PaperLens</span></div>
+    <header className="topbar obsidian-titlebar">
+      <div className="wordmark"><span className="logo"><ScanLine size={16} strokeWidth={2.2} /></span><span>PaperLens</span></div>
       <div className="library-select">
-        <BookOpen size={15} />
+        <BookOpen size={14} />
         <select aria-label={copy.paperLibrary} value={paper?.paper_id || ''} disabled={!!busy || !library.length}
           onChange={event => void load(event.target.value)}>
           {!paper && <option value="">{copy.paperLibrary}</option>}
           {library.map(item => <option key={item.paper_id} value={item.paper_id}>{item.title}</option>)}
         </select>
-        <ChevronDown size={14} className="select-chevron" />
+        <ChevronDown size={13} className="select-chevron" />
       </div>
-      {!staticDemo && <div className="top-actions">
+      {!staticDemo && <>
         <input hidden ref={upload} accept=".pdf,application/pdf" type="file" onChange={event => void importFiles(event, false)} />
         <input hidden ref={folder} type="file" {...{ webkitdirectory: '' }} multiple onChange={event => void importFiles(event, true)} />
-        <button className="button" disabled={!!busy} onClick={() => upload.current?.click()}><Upload size={14} />{copy.uploadPdf}</button>
-        <button className="button arxiv-button" disabled={!!busy} onClick={() => {
-          setModalError(''); setModal({ kind: 'arxiv' })
-        }}>{copy.arxiv}</button>
-        <button className="button folder-button" disabled={!!busy} onClick={() => folder.current?.click()}><FolderInput size={15} />{copy.importMineru}</button>
-        <button className="button" disabled={!!busy} onClick={() => setModal({ kind: 'library' })}><Library size={14} />{copy.libraryHub}</button>
-        <button className="button" disabled={!!busy} onClick={() => setModal({ kind: 'graph' })}><Network size={14} />{copy.graphView}</button>
-      </div>}
+      </>}
       <div className="top-spacer" />
-      <button className="button lang-btn" title={copy.toggleLang} aria-label={copy.toggleLang}
-        onClick={() => setLang(current => current === 'zh' ? 'en' : 'zh')}>
-        <Languages size={14} />{lang === 'zh' ? 'EN' : '中文'}
-      </button>
-      <button className="icon-button" title={theme === 'dark' ? copy.toggleThemeLight : copy.toggleThemeDark}
-        aria-label="Toggle theme" onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}>
-        {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-      </button>
-      {!staticDemo && <button className="icon-button settings" title={copy.settingsTitle} aria-label={copy.settingsTitle} onClick={openSettings}><Settings size={17} /></button>}
       {paper && <details className="top-export-menu" ref={exportMenu} onKeyDown={event => {
         if (event.key === 'Escape' && exportMenu.current) {
           exportMenu.current.open = false
           exportMenu.current.querySelector('summary')?.focus()
         }
       }}>
-        <summary className="button primary top-export" aria-label={copy.exportMenu}><Download size={14} /><span>{copy.exportMenu}</span><ChevronDown size={13} /></summary>
+        <summary className="button top-export" aria-label={copy.exportMenu}><Download size={13} /><span>{copy.exportMenu}</span><ChevronDown size={12} /></summary>
         <ExportActions copy={copy} busy={saving || exporting} pdfDisabled={pdfDisabled} compact download={format => void download(format)} />
       </details>}
+      {paper && mode !== 'split' && <button type="button" className={'icon-button' + (rightCollapsed ? ' active' : '')}
+        title={rightCollapsed ? copy.expandInspector : copy.collapseInspector}
+        aria-label={rightCollapsed ? copy.expandInspector : copy.collapseInspector}
+        aria-pressed={rightCollapsed} onClick={() => setRightCollapsed(v => !v)}>
+        {rightCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+      </button>}
     </header>
 
     {staticDemo && <div className="demo-banner">{copy.quietDemo}</div>}
@@ -792,8 +790,68 @@ export default function App() {
         <button className={mobilePane === 'reader' ? 'active' : ''} onClick={() => setMobilePane('reader')}><BookOpen size={15} />{copy.reader}</button>
         <button className={mobilePane === 'inspector' ? 'active' : ''} onClick={() => setMobilePane('inspector')}><Images size={15} />{copy.inspector}</button>
       </nav>
-      <div className={'workspace show-' + mobilePane + (mode === 'split' ? (splitPanelsOpen ? ' split-right-only' : ' split-focus') : leftCollapsed ? ' left-collapsed' : '')}
-        ref={workspace} style={mode === 'split' ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 28%' : width + '% 4px minmax(0, 1fr) 28%' }}>
+      <div className="workbench-body">
+      <nav className="activity-rail" aria-label="Workspace actions">
+        <div className="rail-group">
+          <button type="button" className={'rail-btn' + (!leftCollapsed && left === 'vault' && mode !== 'split' ? ' active' : '')}
+            title={copy.vaultTab} aria-label={copy.vaultTab}
+            onClick={() => {
+              if (mode === 'split') setMode('pdf')
+              if (!leftCollapsed && left === 'vault') setLeftCollapsed(true)
+              else { setLeft('vault'); setLeftCollapsed(false) }
+            }}><Folder size={17} /></button>
+          <button type="button" className={'rail-btn' + (!leftCollapsed && left === 'map' && mode !== 'split' ? ' active' : '')}
+            title={copy.logicMap} aria-label={copy.logicMap}
+            onClick={() => {
+              if (mode === 'split') setMode('pdf')
+              if (!leftCollapsed && left === 'map') setLeftCollapsed(true)
+              else { setLeft('map'); setLeftCollapsed(false) }
+            }}><GitFork size={17} /></button>
+          <button type="button" className={'rail-btn' + (!leftCollapsed && left === 'outline' && mode !== 'split' ? ' active' : '')}
+            title={copy.outline} aria-label={copy.outline}
+            onClick={() => {
+              if (mode === 'split') setMode('pdf')
+              if (!leftCollapsed && left === 'outline') setLeftCollapsed(true)
+              else { setLeft('outline'); setLeftCollapsed(false) }
+            }}><List size={17} /></button>
+        </div>
+        <span className="rail-divider" />
+        {!staticDemo && <div className="rail-group">
+          <button type="button" className="rail-btn" title={copy.graphView} aria-label={copy.graphView} disabled={!!busy}
+            onClick={() => setModal({ kind: 'graph' })}><Network size={17} /></button>
+          <button type="button" className="rail-btn" title={copy.libraryHub} aria-label={copy.libraryHub} disabled={!!busy}
+            onClick={() => setModal({ kind: 'library' })}><Library size={17} /></button>
+        </div>}
+        {!staticDemo && <>
+          <span className="rail-divider" />
+          <div className="rail-group">
+            <button type="button" className="rail-btn" title={copy.uploadPdf} aria-label={copy.uploadPdf} disabled={!!busy}
+              onClick={() => upload.current?.click()}><Upload size={17} /></button>
+            <button type="button" className="rail-btn" title={copy.arxivTitle} aria-label={copy.arxivTitle} disabled={!!busy}
+              onClick={() => { setModalError(''); setModal({ kind: 'arxiv' }) }}><Globe size={17} /></button>
+            <button type="button" className="rail-btn" title={copy.importMineru} aria-label={copy.importMineru} disabled={!!busy}
+              onClick={() => folder.current?.click()}><FolderInput size={17} /></button>
+          </div>
+        </>}
+        <div className="rail-group rail-bottom">
+          <button type="button" className="rail-btn" title={copy.toggleLang} aria-label={copy.toggleLang}
+            onClick={() => setLang(current => current === 'zh' ? 'en' : 'zh')}><Languages size={17} /></button>
+          <button type="button" className="rail-btn" title={theme === 'dark' ? copy.toggleThemeLight : copy.toggleThemeDark}
+            aria-label="Toggle theme" onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          {!staticDemo && <button type="button" className="rail-btn" title={copy.settingsTitle} aria-label={copy.settingsTitle}
+            onClick={openSettings}><Settings size={17} /></button>}
+        </div>
+      </nav>
+      <div className={'workspace show-' + mobilePane + (mode === 'split'
+        ? (splitPanelsOpen ? ' split-right-only' : ' split-focus')
+        : (leftCollapsed ? ' left-collapsed' : '') + (rightCollapsed ? ' right-collapsed' : ''))}
+        ref={workspace} style={mode === 'split' ? undefined : {
+          gridTemplateColumns: leftCollapsed
+            ? (rightCollapsed ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 28%')
+            : (rightCollapsed ? width + '% 4px minmax(0, 1fr)' : width + '% 4px minmax(0, 1fr) 28%'),
+        }}>
         <aside className="pane navigation" aria-label={copy.navigation}>
           <div className="pane-bar">
             <div className="segmented" role="tablist" aria-label={copy.navigation}>
@@ -946,6 +1004,7 @@ export default function App() {
             <span className="coverage-rate">{stats!.total_mentions ? stats!.link_coverage_pct + copy.linkedSuffix : copy.noRefs}</span>
           </div>
         </aside>
+      </div>
       </div>
     </> : !busy && <main className="welcome"><BookOpen size={34} /><h1>{copy.welcomeTitle}</h1><p>{copy.welcomeDesc}</p>
       <button className="button primary" onClick={() => upload.current?.click()}><Upload size={16} />{copy.uploadPdf}</button></main>}
