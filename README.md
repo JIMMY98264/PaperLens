@@ -1,21 +1,21 @@
 <div align="center">
 
-<h1>PaperLens</h1>
+<h1>Bifolio</h1>
 
-<p><strong>PaperLens：注重隐私，更适合科研工作者的本地 PDF 阅读器</strong></p>
+<p><strong>Bifolio：注重隐私，更适合科研工作者的本地 PDF 阅读器</strong></p>
 <p><sub>100% 本地离线优先 · 排版保留的左右对照 PDF · 原生批注回写导出 · 支持本地大模型（Ollama / vLLM）零云端外发</sub></p>
 
 <p>
   <a href="./README.md"><b>简体中文</b></a> ·
   <a href="./README_EN.md">English</a> ·
-  <a href="#-为什么选-paperlens">为什么选它</a> ·
+  <a href="#-为什么选-bifolio">为什么选它</a> ·
   <a href="#-30-秒启动">30 秒启动</a> ·
   <a href="#-核心工作流">核心工作流</a> ·
-  <a href="https://github.com/Miya555orz/PaperLens/discussions">社区讨论</a>
+  <a href="https://github.com/Miya555orz/Bifolio/discussions">社区讨论</a>
 </p>
 
 <p>
-  <a href="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Miya555orz/Bifolio/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/Bifolio/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Local--First-100%25%20Private-14b8a6" alt="Local-First" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python" />
@@ -25,26 +25,26 @@
 
 <br />
 
-<img src="docs/assets/hero-dark.png" alt="PaperLens 深色精读工作台：原版 PDF 核心句高亮、双语导图与右侧批注卡片" width="100%" />
+<img src="docs/assets/demo.gif" alt="Bifolio 功能演示动图：Obsidian 深色工作台、左右双语对照 PDF、AI 核心句与审稿人精讲、文件库与论文知识有向图、浅色模式" width="100%" />
 
-<p><sub>深空暗色工作台 · 左栏双语逻辑导图 · 中栏原版/对照 PDF · 右栏 AI 核心句译文/高亮原因与个人批注卡片</sub></p>
+<p><sub><b>Bifolio（对开双页）</b> · Obsidian 风格极简工作台 · 左右保排版双语 PDF · AI 核心句与审稿人精讲 · Vault 目录树与论文关系有向图 · 明暗双主题</sub></p>
 
 </div>
 
 ---
 
-## 🎯 为什么选 PaperLens？
+## 🎯 为什么选 Bifolio？
 
 科研人读论文时，很多 PDF 根本**不能上传到云端**——在投论文、审稿盲审稿、实验室内部技术报告、企业预研文档。但市面上大多数 AI 阅读工具都要求先上传云端；而传统本地阅读器又缺少排版保留的对照翻译与图表联动。
 
-**PaperLens 坚持「本地离线优先，数据永远留在你的硬盘」**：
+**Bifolio 坚持「本地离线优先，数据永远留在你的硬盘」**：
 
 > **100% 本地离线可用 + 排版保留对照 PDF + 原生批注回写导出**
 
 - **零 API 密钥也能完整精读**：原版 PDF 阅读、4 色划词高亮、区域框选、原生批注回写导出、图表公式固定对照、离线逻辑导图与 BM25 原文溯源问答全部本地运行，断网照常工作。
 - **需要翻译/导读也能彻底不出内网**：支持接入本机 **Ollama / vLLM / LM Studio** 等任意 OpenAI 兼容本地模型，或按需使用你自己的 API Key，不经任何第三方中转服务器。
 
-| 核心痛点 | 浏览器翻译插件<br><sub>(沉浸式翻译 / 知云)</sub> | 传统文献阅读器<br><sub>(Zotero / MarginNote)</sub> | 在线 PDF AI<br><sub>(ChatPDF 等 SaaS)</sub> | **PaperLens** |
+| 核心痛点 | 浏览器翻译插件<br><sub>(沉浸式翻译 / 知云)</sub> | 传统文献阅读器<br><sub>(Zotero / MarginNote)</sub> | 在线 PDF AI<br><sub>(ChatPDF 等 SaaS)</sub> | **Bifolio** |
 | :--- | :---: | :---: | :---: | :---: |
 | **100% 本地优先，未发表稿件与笔记绝不上传第三方云端** | 依赖插件云端 | ✅ | ❌ 强制上传云端 | **✅ 本地磁盘 / 内网 Docker 自托管** |
 | **断网 / 零 API Key 离线可用（阅读 / 批注 / 导图 / BM25 问答）** | ❌ | ✅ | ❌ | **✅ 全链路离线降级 + 支持本地模型** |
@@ -68,7 +68,7 @@
 - **`导出带批注原 PDF`** 会保留原版页面、写入可点击的原生高亮和区域批注，并附上自动分页的中文导读与批注汇总附录；同时支持 Obsidian 友好的 **`导出 Markdown`**。
 
 <div align="center">
-  <img src="docs/assets/guide-light.png" alt="PaperLens 浅色模式：AI 中文导读摘要与 Figure 1 固定对照" width="100%" />
+  <img src="docs/assets/guide-light.png" alt="Bifolio 浅色模式：AI 中文导读摘要与 Figure 1 固定对照" width="100%" />
   <p><sub>浅色精读模式 · 顶部 AI 中文导读摘要（核心结论 / 背景痛点 / 核心方法 / 实验结论）与右栏图表固定对照</sub></p>
 </div>
 
@@ -83,7 +83,7 @@
 - **图表与公式固定对照**：悬停或点击正文 `Fig. / Table / Eq.` 引用，右栏即时固定显示高清裁剪原图与图注，无需反复翻页。
 - **离线精读卡与 BM25 原文溯源问答**：无 API 密钥时也支持英文词元 + 中文双字 BM25 跨段检索并定位原文。
 - **多论文标签库与跨文献语义检索**：在顶栏 **`文献库管理`** 中给论文打标签、编辑书目元信息，支持跨全库论文的离线 BM25 / AI 跨语种语义检索与一键跳页。
-- **Zotero / BibTeX 双向同步**：支持单篇/全库 `.bib` 导出与导入，以及 Zotero Web API v3 双向同步（标签、元信息、PaperLens 精读笔记子条目与 arXiv 候选导入）。
+- **Zotero / BibTeX 双向同步**：支持单篇/全库 `.bib` 导出与导入，以及 Zotero Web API v3 双向同步（标签、元信息、Bifolio 精读笔记子条目与 arXiv 候选导入）。
 - **arXiv 直连 & MinerU 精度升级**：输入 arXiv 编号（如 `1706.03762`）直接拉取；扫描件或复杂版式可用本地/云端 MinerU 重解析并启用 KaTeX 公式渲染。
 
 </details>
@@ -95,16 +95,16 @@
 ### 方式一：Windows 一键启动（最简单）
 需要 Python `3.10+` 与 Node.js `20.19+` / `22.12+`：
 ```powershell
-git clone https://github.com/Miya555orz/PaperLens.git
-cd PaperLens
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
 .\start.bat
 ```
 首次运行自动安装依赖并打开 **`http://127.0.0.1:5173/`**。
 
 ### 方式二：Docker Compose 一键部署（Linux / macOS / 服务器推荐）
 ```bash
-git clone https://github.com/Miya555orz/PaperLens.git
-cd PaperLens
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
 docker compose up -d --build
 ```
 启动后直接访问 **`http://localhost:8000`**（内置前端静态资源、后端 API 与 `fonts-noto-cjk` 中日韩字体，文献与缓存持久化在 `./data`；可选复制 `.env.example` 为 `.env` 注入默认密钥）。
@@ -149,14 +149,14 @@ cd frontend && npm run build && npm run build:demo
 
 ## 🤝 社区与贡献者 · Community & Contributors
 
-我们非常欢迎你的参与——**哪怕只是在 Issue 里丢一篇「排版翻车了」的双栏 PDF，或提一个改进建议，都是对 PaperLens 极有价值的贡献！**
+我们非常欢迎你的参与——**哪怕只是在 Issue 里丢一篇「排版翻车了」的双栏 PDF，或提一个改进建议，都是对 Bifolio 极有价值的贡献！**
 
-- 💬 **交流反馈与需求投票**：前往 [GitHub Discussions](https://github.com/Miya555orz/PaperLens/discussions)（也欢迎在这里分享你的难解析 PDF 样例）
-- 🐛 **提交 Bug 或功能建议**：打开 [Issues](https://github.com/Miya555orz/PaperLens/issues)
+- 💬 **交流反馈与需求投票**：前往 [GitHub Discussions](https://github.com/Miya555orz/Bifolio/discussions)（也欢迎在这里分享你的难解析 PDF 样例）
+- 🐛 **提交 Bug 或功能建议**：打开 [Issues](https://github.com/Miya555orz/Bifolio/issues)
 - 🛠 **参与代码贡献**：阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)
 
-<a href="https://github.com/Miya555orz/PaperLens/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Miya555orz/PaperLens" alt="PaperLens Contributors" />
+<a href="https://github.com/Miya555orz/Bifolio/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Miya555orz/Bifolio" alt="Bifolio Contributors" />
 </a>
 
 ---
@@ -167,5 +167,5 @@ cd frontend && npm run build && npm run build:demo
 
 <div align="center">
   <br />
-  如果 <strong>PaperLens</strong> 让你读英文论文少翻了一半页、批注能直接带走，欢迎点个 ⭐ <strong>Star</strong>！
+  如果 <strong>Bifolio</strong> 让你读英文论文少翻了一半页、批注能直接带走，欢迎点个 ⭐ <strong>Star</strong>！
 </div>

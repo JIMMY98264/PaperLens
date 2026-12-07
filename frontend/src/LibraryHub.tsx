@@ -411,7 +411,7 @@ export default function LibraryHub({
 
       <section className="hub-subcard">
         <h3>Zotero Web API v3 双向同步</h3>
-        <p className="research-muted">支持同步 Zotero 标签、文献元信息（作者/年份/期刊/DOI）及 PaperLens 精读笔记子条目。凭据仅保存在本机浏览器。</p>
+        <p className="research-muted">支持同步 Zotero 标签、文献元信息（作者/年份/期刊/DOI）及 Bifolio 精读笔记子条目。凭据仅保存在本机浏览器。</p>
         <div className="hub-zotero-fields">
           <label>{copy.zoteroUserId}
             <input placeholder="例如 12345678" value={zotero.user_id}

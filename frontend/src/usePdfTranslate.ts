@@ -192,7 +192,7 @@ export function usePdfTranslate(
       const blob = await response.blob()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = encoded ? decodeURIComponent(encoded) : `PaperLens_${layout}_${lang}.pdf`
+      link.download = encoded ? decodeURIComponent(encoded) : `Bifolio_${layout}_${lang}.pdf`
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     } catch {

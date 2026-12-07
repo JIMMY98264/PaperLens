@@ -1,11 +1,11 @@
 # Changelog
 
-All notable changes to **PaperLens** are documented in this file.
+All notable changes to **Bifolio** are documented in this file.
 
 ## [3.2.0] - 2026-12-07
 ### Added
 - **Multi-Paper Library Tags & Cross-Paper Semantic Search**: Tag management (`PATCH /api/papers/{id}/library`), bibliographic metadata editor, and cross-paper hybrid BM25 + LLM bilingual semantic search (`POST /api/papers/search`) with cross-paper synthesis answers and click-to-jump navigation.
-- **BibTeX Export/Import & Zotero Web API v3 Bidirectional Sync**: Single-paper and library-wide `.bib` export, BibTeX metadata/tag import, and two-way Zotero sync (pulling tags, bibliographic metadata, and child notes; pushing tags and PaperLens reading notes; listing remote arXiv papers for 1-click import).
+- **BibTeX Export/Import & Zotero Web API v3 Bidirectional Sync**: Single-paper and library-wide `.bib` export, BibTeX metadata/tag import, and two-way Zotero sync (pulling tags, bibliographic metadata, and child notes; pushing tags and Bifolio reading notes; listing remote arXiv papers for 1-click import).
 - **Docker Compose Deployment**: Multi-stage `Dockerfile` (Node 22 + Python 3.11 + `fonts-noto-cjk`), FastAPI SPA static serving, `docker-compose.yml`, `.dockerignore`, and `.env.example`.
 
 ## [3.1.0] - 2026-12-07

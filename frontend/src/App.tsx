@@ -384,7 +384,7 @@ export default function App() {
         const encoded = response.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
         const file = await response.blob()
         link.href = URL.createObjectURL(file)
-        link.download = encoded ? decodeURIComponent(encoded) : 'PaperLens_annotated.pdf'
+        link.download = encoded ? decodeURIComponent(encoded) : 'Bifolio_annotated.pdf'
         link.click()
         window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
       } catch {
@@ -748,7 +748,7 @@ export default function App() {
     </div>}
 
     <header className="topbar obsidian-titlebar">
-      <div className="wordmark"><span className="logo"><ScanLine size={16} strokeWidth={2.2} /></span><span>PaperLens</span></div>
+      <div className="wordmark"><span className="logo"><ScanLine size={16} strokeWidth={2.2} /></span><span>Bifolio</span></div>
       <div className="library-select">
         <BookOpen size={14} />
         <select aria-label={copy.paperLibrary} value={paper?.paper_id || ''} disabled={!!busy || !library.length}

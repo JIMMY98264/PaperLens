@@ -1,21 +1,21 @@
 <div align="center">
 
-<h1>PaperLens</h1>
+<h1>Bifolio</h1>
 
-<p><strong>PaperLens: A Privacy-First, Offline-Ready Local PDF Reader Built for Researchers</strong></p>
+<p><strong>Bifolio: A Privacy-First, Offline-Ready Local PDF Reader Built for Researchers</strong></p>
 <p><sub>100% Local-First · Layout-Preserving Side-by-Side Bilingual PDF · Native PDF Annotation Write-Back · Supports Local LLMs (Ollama / vLLM)</sub></p>
 
 <p>
   <a href="./README.md">简体中文</a> ·
   <a href="./README_EN.md"><b>English</b></a> ·
-  <a href="#-why-paperlens">Why PaperLens</a> ·
+  <a href="#-why-bifolio">Why Bifolio</a> ·
   <a href="#-30-second-quick-start">Quick Start</a> ·
   <a href="#-core-workflow">Core Workflow</a> ·
-  <a href="https://github.com/Miya555orz/PaperLens/discussions">Discussions</a>
+  <a href="https://github.com/Miya555orz/Bifolio/discussions">Discussions</a>
 </p>
 
 <p>
-  <a href="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/PaperLens/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Miya555orz/Bifolio/actions/workflows/ci.yml"><img src="https://github.com/Miya555orz/Bifolio/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Local--First-100%25%20Private-14b8a6" alt="Local-First" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python" />
@@ -25,26 +25,26 @@
 
 <br />
 
-<img src="docs/assets/hero-dark.png" alt="PaperLens Dark Workspace: original PDF with AI key-idea highlights, bilingual mindmap, and synced annotation cards" width="100%" />
+<img src="docs/assets/demo.gif" alt="Bifolio Interactive Demo: Obsidian-style dark workspace, layout-preserving side-by-side bilingual PDF, AI key ideas & reviewer walkthrough, Vault tree & directed paper graph, light mode" width="100%" />
 
-<p><sub>Dark Spatial Workspace · Interactive bilingual mindmap · Original / Split PDF · Synced AI key-idea translation &amp; rationale cards</sub></p>
+<p><sub><b>Bifolio</b> · Obsidian-style workbench · Side-by-side bilingual PDF · AI key ideas &amp; Reviewer Walkthrough · Vault tree &amp; Directed Paper Graph · Dark &amp; Light themes</sub></p>
 
 </div>
 
 ---
 
-## 🎯 Why PaperLens?
+## 🎯 Why Bifolio?
 
 Unpublished manuscripts, double-blind review drafts, and lab technical reports **should never be uploaded to third-party clouds** just to get clean bilingual reading or annotations.
 
-**PaperLens is engineered offline-first so your papers and notes never leave your machine**:
+**Bifolio is engineered offline-first so your papers and notes never leave your machine**:
 
 > **100% Offline-Capable Privacy + Layout-Preserving Bilingual PDF + Native PDF Annotation Write-Back**
 
 - **Full core workflow with zero API keys**: Read original PDFs, highlight in 4 colors, box figures/equations, export native annotated PDFs, inspect pinned figures, browse offline logic maps, and run local BM25 Q&amp;A completely offline.
 - **Air-gapped AI option**: Connect local **Ollama / vLLM / LM Studio** (or your own OpenAI-compatible key) with zero intermediary proxy servers.
 
-| Pain Point | Browser Translators<br><sub>(Immersive Translate)</sub> | Reference Readers<br><sub>(Zotero / MarginNote)</sub> | Cloud PDF Copilots<br><sub>(ChatPDF, etc.)</sub> | **PaperLens** |
+| Pain Point | Browser Translators<br><sub>(Immersive Translate)</sub> | Reference Readers<br><sub>(Zotero / MarginNote)</sub> | Cloud PDF Copilots<br><sub>(ChatPDF, etc.)</sub> | **Bifolio** |
 | :--- | :---: | :---: | :---: | :---: |
 | **100% local-first — unpublished drafts never leave your disk** | Extension cloud | ✅ | ❌ Cloud upload | **✅ Local disk / self-hosted Docker** |
 | **Offline-ready with zero API key (read, annotate, map, BM25 Q&amp;A)** | ❌ | ✅ | ❌ | **✅ Full offline fallback + local LLMs** |
@@ -68,7 +68,7 @@ Unpublished manuscripts, double-blind review drafts, and lab technical reports *
 - **Export Annotated PDF** embeds native clickable PDF highlights, area boxes, sticky notes, and a paginated bilingual summary appendix alongside Obsidian-friendly **Markdown export**.
 
 <div align="center">
-  <img src="docs/assets/guide-light.png" alt="PaperLens Light Mode: AI Reading Guide and pinned Figure 1 inspector" width="100%" />
+  <img src="docs/assets/guide-light.png" alt="Bifolio Light Mode: AI Reading Guide and pinned Figure 1 inspector" width="100%" />
   <p><sub>Light Mode · Collapsible AI reading guide (TL;DR / Background / Methods / Results) paired with pinned Figure 1 inspection</sub></p>
 </div>
 
@@ -83,7 +83,7 @@ Unpublished manuscripts, double-blind review drafts, and lab technical reports *
 - **Pinned Figure, Table &amp; Equation Inspector**: Hover or click inline citations to inspect cropped assets side-by-side without scrolling.
 - **Offline Digest &amp; Grounded BM25 Q&amp;A**: English token + CJK bigram retrieval with source jumps even without an API key.
 - **Library Tags &amp; Cross-Paper Semantic Search**: Organize multi-paper libraries with tags, edit bibliographic metadata, and run hybrid BM25 + bilingual semantic search across all papers.
-- **Zotero / BibTeX Bidirectional Sync**: Single/library `.bib` export &amp; import, plus Zotero Web API v3 two-way sync (tags, metadata, PaperLens child notes, and arXiv import candidates).
+- **Zotero / BibTeX Bidirectional Sync**: Single/library `.bib` export &amp; import, plus Zotero Web API v3 two-way sync (tags, metadata, Bifolio child notes, and arXiv import candidates).
 - **arXiv Import &amp; MinerU Precision Upgrade**: Fetch arXiv IDs directly (`1706.03762`) or upgrade complex/scanned PDFs via local/cloud MinerU with KaTeX math rendering.
 
 </details>
@@ -95,16 +95,16 @@ Unpublished manuscripts, double-blind review drafts, and lab technical reports *
 ### Windows (One-Click)
 Requires Python `3.10+` and Node.js `20.19+` / `22.12+`:
 ```powershell
-git clone https://github.com/Miya555orz/PaperLens.git
-cd PaperLens
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
 .\start.bat
 ```
 Opens **`http://127.0.0.1:5173/`** automatically.
 
 ### Docker Compose (Recommended for Linux / macOS / Self-Hosting)
 ```bash
-git clone https://github.com/Miya555orz/PaperLens.git
-cd PaperLens
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
 docker compose up -d --build
 ```
 Open **`http://localhost:8000`** — single container bundling the React UI, FastAPI backend, and `fonts-noto-cjk`, with persistent `./data` storage.
@@ -148,14 +148,14 @@ cd frontend && npm run build && npm run build:demo
 
 ## 🤝 Community &amp; Contributors
 
-Every contribution matters — **even opening an Issue with a tricky two-column PDF whose layout broke helps make PaperLens sharper for everyone!**
+Every contribution matters — **even opening an Issue with a tricky two-column PDF whose layout broke helps make Bifolio sharper for everyone!**
 
-- 💬 **Ideas &amp; Community**: [GitHub Discussions](https://github.com/Miya555orz/PaperLens/discussions)
-- 🐛 **Bug Reports &amp; PDF Samples**: [GitHub Issues](https://github.com/Miya555orz/PaperLens/issues)
+- 💬 **Ideas &amp; Community**: [GitHub Discussions](https://github.com/Miya555orz/Bifolio/discussions)
+- 🐛 **Bug Reports &amp; PDF Samples**: [GitHub Issues](https://github.com/Miya555orz/Bifolio/issues)
 - 🛠 **Pull Requests**: [CONTRIBUTING.md](./CONTRIBUTING.md)
 
-<a href="https://github.com/Miya555orz/PaperLens/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Miya555orz/PaperLens" alt="PaperLens Contributors" />
+<a href="https://github.com/Miya555orz/Bifolio/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Miya555orz/Bifolio" alt="Bifolio Contributors" />
 </a>
 
 ---
@@ -166,5 +166,5 @@ Every contribution matters — **even opening an Issue with a tricky two-column 
 
 <div align="center">
   <br />
-  If <strong>PaperLens</strong> helps you read papers faster with zero cloud lock-in, consider giving it a ⭐ <strong>Star</strong>!
+  If <strong>Bifolio</strong> helps you read papers faster with zero cloud lock-in, consider giving it a ⭐ <strong>Star</strong>!
 </div>

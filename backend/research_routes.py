@@ -252,7 +252,7 @@ def _atomic_bytes(path: Path, data: bytes):
 
 def _safe_filename(title: str) -> str:
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "", title).strip()
-    return (cleaned or "PaperLens")[:100]
+    return (cleaned or "Bifolio")[:100]
 
 
 @router.post("/{paper_id}/pdf/translate/page")

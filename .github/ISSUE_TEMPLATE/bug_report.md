@@ -1,6 +1,6 @@
 ---
 name: Bug Report / 问题反馈
-about: Report a bug or unexpected behavior in PaperLens
+about: Report a bug or unexpected behavior in Bifolio
 title: "[Bug] "
 labels: bug
 ---
@@ -9,7 +9,7 @@ labels: bug
 A clear and concise description of what went wrong.
 
 ## Steps to Reproduce / 复现步骤
-1. Open PaperLens with ...
+1. Open Bifolio with ...
 2. Click / upload ...
 3. Observe error: ...
 

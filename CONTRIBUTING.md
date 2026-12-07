@@ -1,8 +1,8 @@
-# Contributing to PaperLens · 参与贡献
+# Contributing to Bifolio · 参与贡献
 
-感谢你关注 **PaperLens**！无论你是修复一个解析边界、优化 PDF 排版，还是新增学术工作流功能，都非常欢迎提交 Issue 和 Pull Request。
+感谢你关注 **Bifolio**！无论你是修复一个解析边界、优化 PDF 排版，还是新增学术工作流功能，都非常欢迎提交 Issue 和 Pull Request。
 
-Thank you for your interest in **PaperLens**! Bug reports, parser improvements, UI refinements, and new research workflow features are all warmly welcome.
+Thank you for your interest in **Bifolio**! Bug reports, parser improvements, UI refinements, and new research workflow features are all warmly welcome.
 
 ---
 
