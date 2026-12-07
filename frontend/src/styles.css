@@ -846,3 +846,59 @@ mark.current-match { background: var(--mark-cur); outline: 1.5px solid #ca8a04; 
 @media (max-width: 900px) {
   .pdf-split-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Multi-paper Library Hub: tags, cross-paper semantic search, and Zotero/BibTeX */
+.library-hub { display: grid; gap: 14px; min-width: min(760px, 84vw); }
+.library-hub-tabs { width: 100%; display: flex; }
+.library-hub-tabs button { flex: 1; justify-content: center; gap: 6px; }
+.hub-section { display: grid; gap: 12px; }
+.hub-tag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hub-bib-all { margin-inline-start: auto; }
+.hub-paper-list, .hub-hit-list { display: grid; gap: 10px; max-height: 56vh; overflow: auto; padding-inline-end: 4px; }
+.hub-paper-card, .hub-hit-card, .hub-subcard {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--rule); border-radius: 10px;
+  background: var(--glass-soft);
+}
+.hub-paper-card.current { border-color: var(--accent); }
+.hub-paper-head, .hub-hit-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.hub-paper-head strong { display: block; font-size: 14px; color: var(--ink); }
+.hub-paper-head small, .hub-hit-card small { color: var(--muted); font-size: 12px; }
+.hub-paper-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hub-tags-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hub-tag-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+}
+.hub-tag-chip button { display: inline-grid; place-items: center; color: inherit; opacity: .75; }
+.hub-tag-chip button:hover { opacity: 1; }
+.hub-tag-form input {
+  background: var(--surface); color: var(--ink); border: 1px dashed var(--rule-strong);
+  border-radius: 999px; padding: 3px 10px; font-size: 12px; width: 138px;
+}
+.hub-meta-form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  padding-top: 8px; border-top: 1px dashed var(--rule);
+}
+.hub-meta-form label, .hub-field, .hub-zotero-fields label { display: grid; gap: 4px; font-size: 12px; color: var(--ink); font-weight: 600; }
+.hub-meta-form input, .hub-field textarea, .hub-field input, .hub-zotero-fields input, .hub-zotero-fields select, .hub-search-form input {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 9px; font-size: 13px; font-weight: 400;
+}
+.hub-meta-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+.hub-search-form { display: flex; gap: 8px; }
+.hub-search-form input { flex: 1; }
+.hub-search-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hub-synthesis-card {
+  padding: 11px 13px; border-radius: 9px; border: 1px solid var(--rule-strong);
+  background: var(--accent-soft); display: grid; gap: 5px; font-size: 13px; line-height: 1.6;
+}
+.hub-hit-reason { font-size: 12px; color: var(--accent); font-weight: 600; }
+.hub-hit-card blockquote { font-size: 13px; line-height: 1.6; color: var(--prose); border-inline-start: 2px solid var(--rule-strong); padding-inline-start: 9px; }
+.hub-zotero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.hub-zotero-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hub-subcard h3 { font-size: 14px; font-weight: 700; color: var(--ink); }
+.hub-arxiv-candidates { display: grid; gap: 6px; margin-top: 8px; }
+.hub-candidate-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+@media (max-width: 820px) {
+  .library-hub { min-width: 0; }
+  .hub-zotero-grid, .hub-meta-form, .hub-zotero-fields { grid-template-columns: minmax(0, 1fr); }
+}

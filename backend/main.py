@@ -22,6 +22,8 @@ from starlette.staticfiles import StaticFiles
 
 from .demo import make_demo
 from .importers import arxiv_id, fetch_arxiv, mineru_output
+from .library import infer_metadata
+from .library_routes import router as library_router
 from .research_routes import router as research_router
 from .llm import LLMSettings, make_mindmap, offline_mindmap
 from .mineru_adapter import load_mineru
@@ -82,7 +84,8 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="PaperLens", version="3.1.0", lifespan=lifespan)
+app = FastAPI(title="PaperLens", version="3.2.0", lifespan=lifespan)
+app.include_router(library_router)
 app.include_router(research_router)
 app.mount("/static/papers", StaticFiles(directory=PAPERS), name="paper-assets")
 
@@ -98,6 +101,8 @@ def list_papers():
         papers.append({
             "paper_id": paper.paper_id, "title": paper.title, "source_filename": paper.source_filename,
             "page_count": paper.page_count, "parser_engine": paper.parser_engine,
+            "tags": paper.tags, "metadata": infer_metadata(paper).model_dump(),
+            "annotation_count": len(paper.annotations),
         })
     return sorted(papers, key=lambda paper: (paper["paper_id"] != DEMO_ID, paper["title"].casefold()))
 
@@ -485,3 +490,16 @@ def annotations_markdown(annotations: list[Annotation]) -> str:
             card.append("**批注**\n\n" + annotation.comment)
         cards.append("\n\n".join(card))
     return "\n\n## Annotations & Translations\n\n" + "\n\n".join(cards)
+
+
+FRONTEND_DIST = ROOT / "frontend" / "dist"
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa(full_path: str):
+    if full_path.startswith(("api/", "static/")) or not (FRONTEND_DIST / "index.html").is_file():
+        raise HTTPException(404, "Not found.")
+    candidate = (FRONTEND_DIST / full_path).resolve()
+    if full_path and candidate.is_file() and candidate.is_relative_to(FRONTEND_DIST.resolve()):
+        return FileResponse(candidate)
+    return FileResponse(FRONTEND_DIST / "index.html")

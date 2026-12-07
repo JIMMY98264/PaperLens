@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import {
   BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Download, FileText, FolderInput,
-  GitFork, Image, Images, Languages, List, Maximize2, Moon, NotebookPen, RefreshCw, ScanLine, Settings, Sigma,
+  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, NotebookPen, RefreshCw, ScanLine, Settings, Sigma,
   Sparkles, Sun, Table2, Upload, X,
 } from 'lucide-react'
 import { getCopy } from './i18n'
@@ -11,6 +11,7 @@ import Mindmap from './Mindmap'
 import Reader from './Reader'
 import MathText from './MathText'
 import ResearchPanel from './ResearchPanel'
+import LibraryHub from './LibraryHub'
 import NotesPanel, { ExportActions } from './NotesPanel'
 import type { NotesMode } from './NotesPanel'
 import type { SelectionAction } from './SelectionTools'
@@ -26,7 +27,7 @@ import type { Anchor, Annotation, AnnotationDraft, HighlightRect, IdeaHighlight,
 const icons = { figure: Image, table: Table2, equation: Sigma }
 type InspectorTab = 'anchor' | 'gallery' | 'digest' | 'notes'
 type GalleryFilter = 'all' | 'figure' | 'table' | 'equation'
-type ModalValue = { kind: 'settings' | 'arxiv' } | { kind: 'image'; anchor: Anchor }
+type ModalValue = { kind: 'settings' | 'arxiv' | 'library' } | { kind: 'image'; anchor: Anchor }
 
 function Dialog({ title, closeLabel, close, children, wide = false }: { title: string; closeLabel: string; close: () => void; children: ReactNode; wide?: boolean }) {
   const element = useRef<HTMLDialogElement>(null)
@@ -739,6 +740,7 @@ export default function App() {
           setModalError(''); setModal({ kind: 'arxiv' })
         }}>{copy.arxiv}</button>
         <button className="button folder-button" disabled={!!busy} onClick={() => folder.current?.click()}><FolderInput size={15} />{copy.importMineru}</button>
+        <button className="button" disabled={!!busy} onClick={() => setModal({ kind: 'library' })}><Library size={14} />{copy.libraryHub}</button>
       </div>}
       <div className="top-spacer" />
       <button className="button lang-btn" title={copy.toggleLang} aria-label={copy.toggleLang}
@@ -958,6 +960,58 @@ export default function App() {
         {modalError && <p role="alert">{modalError}</p>}
         <button className="button primary" disabled={!!busy}><Download size={15} />{busy || copy.arxivTitle}</button>
       </form>
+    </Dialog>}
+    {modal?.kind === 'library' && <Dialog closeLabel={copy.close} wide title={copy.libraryHubTitle} close={() => setModal(null)}>
+      <LibraryHub
+        copy={copy}
+        library={library}
+        currentPaperId={paper?.paper_id || ''}
+        settings={settings}
+        pageLabel={formatPage}
+        onRefreshLibrary={async () => {
+          const items = await api<PaperItem[]>('')
+          setLibrary(items)
+          if (paper) {
+            const refreshed = await api<Paper>('/' + paper.paper_id)
+            setPaper(existing => existing?.paper_id === refreshed.paper_id
+              ? { ...existing, tags: refreshed.tags, metadata: refreshed.metadata, notes: refreshed.notes } : existing)
+          }
+        }}
+        onOpenPaper={id => { setModal(null); void load(id) }}
+        onJumpHit={hit => {
+          setModal(null)
+          void (async () => {
+            if (!paper || paper.paper_id !== hit.paper_id) {
+              const loaded = await api<Paper>('/' + hit.paper_id)
+              open(loaded)
+              const targetMode: ReadingMode = loaded.has_pdf ? 'pdf' : 'reflow'
+              setMode(targetMode)
+              setCurrentPage(hit.page)
+              setDestination({ mode: targetMode, id: targetMode === 'reflow' ? (hit.paragraph_id || hit.section_id) : 'pdf-page-' + hit.page })
+            } else if (hit.section_id && mode === 'reflow') {
+              jump(hit.section_id, hit.paragraph_id ? { section_id: hit.section_id, paragraph_id: hit.paragraph_id, page: hit.page, text: '' } : undefined)
+            } else if (paper.has_pdf) {
+              const pdfMode: ReadingMode = mode === 'split' ? 'split' : 'pdf'
+              setMode(pdfMode)
+              setCurrentPage(hit.page)
+              setDestination({ mode: pdfMode, id: 'pdf-page-' + hit.page })
+            }
+          })()
+        }}
+        onImportArxiv={async arxivCode => {
+          setBusy(copy.arxivImporting)
+          try {
+            const imported = await api<Paper>('/import/arxiv', jsonPost({ identifier: arxivCode }))
+            setLibrary(await api<PaperItem[]>(''))
+            open(imported)
+            setModal(null)
+            showNotice(copy.arxivImported)
+          } finally {
+            setBusy('')
+          }
+        }}
+        onNotice={showNotice}
+      />
     </Dialog>}
     {modal?.kind === 'image' && <Dialog closeLabel={copy.close} wide title={modal.anchor.label} close={() => setModal(null)}>
       {modal.anchor.latex ? <MathText text={modal.anchor.latex} /> :

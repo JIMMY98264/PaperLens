@@ -767,3 +767,154 @@ def test_layout_preserving_bilingual_pdf_translation_and_export(tmp_path, monkey
         assert merged.status_code == 200 and merged.content.startswith(b"%PDF-")
         with fitz.open(stream=merged.content, filetype="pdf") as doc:
             assert len(doc) == status["page_count"] and "中文译文段落" in doc[0].get_text()
+
+
+def test_library_tags_and_cross_paper_semantic_search(tmp_path, monkeypatch):
+    from backend import main, research
+    from backend.models import PaperBuilder, PaperDocument
+
+    monkeypatch.setattr(main, "DATA", tmp_path)
+    monkeypatch.setattr(main, "PAPERS", tmp_path / "papers")
+    main.PAPERS.mkdir()
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+
+    b1 = PaperBuilder("Edge MoE Real-Time Scheduling")
+    b1.heading("Method", 1)
+    b1.paragraph("We schedule sparse MoE experts on Jetson Orin Nano under strict deadline guarantees.", 1)
+    p1 = PaperDocument(paper_id="a" * 24, title=b1.title, source_filename="edge_moe.pdf",
+                       page_count=1, parser_engine="pymupdf", sections=b1.sections, anchors={})
+    (main.PAPERS / p1.paper_id).mkdir()
+    main.save(main.PAPERS / p1.paper_id, p1)
+
+    with TestClient(main.app) as client:
+        upd = client.patch(f"/api/papers/{p1.paper_id}/library", json={"tags": ["MoE", "Real-Time", "moe"]})
+        assert upd.status_code == 200 and upd.json()["tags"] == ["MoE", "Real-Time"]
+
+        listing = client.get("/api/papers").json()
+        entry = next(item for item in listing if item["paper_id"] == p1.paper_id)
+        assert entry["tags"] == ["MoE", "Real-Time"]
+
+        offline = client.post("/api/papers/search", json={"query": "Jetson Orin deadline", "tags": ["MoE"]}).json()
+        assert offline["mode"] == "offline" and offline["searched_papers"] == 1
+        assert offline["hits"][0]["paper_id"] == p1.paper_id
+
+        async def fake_complete(settings, instructions, source, max_tokens=1600):
+            if "keywords" in instructions:
+                return json.dumps({"keywords": ["MoE", "Jetson", "deadline", "scheduling"]})
+            payload = json.loads(source)
+            first_id = payload["passages"][0]["id"]
+            return json.dumps({
+                "answer": "该论文提出在 Jetson Orin Nano 上带截止期保障地调度稀疏 MoE 专家。",
+                "ranked": [{"id": first_id, "reason": "直接讨论了边缘端 MoE 实时调度方法。"}],
+            }, ensure_ascii=False)
+
+        monkeypatch.setattr(research, "complete", fake_complete)
+        sem = client.post("/api/papers/search", json={
+            "query": "如何在边缘设备上做 MoE 实时调度",
+            "settings": {"api_key": "sk-test"},
+        }).json()
+        assert sem["mode"] == "semantic" and "Jetson" in (sem["answer"] or "")
+        assert sem["hits"][0]["paper_id"] == p1.paper_id and "调度" in sem["hits"][0]["reason"]
+
+
+def test_bibtex_export_import_and_zotero_bidirectional_sync(tmp_path, monkeypatch):
+    from backend import main
+
+    monkeypatch.setattr(main, "DATA", tmp_path)
+    monkeypatch.setattr(main, "PAPERS", tmp_path / "papers")
+    main.PAPERS.mkdir()
+
+    with TestClient(main.app) as client:
+        bib_input = """
+        @inproceedings{demo2025motion,
+          title = {Learning to See Through Motion},
+          author = {Alice Smith and Bob Chen},
+          year = {2025},
+          booktitle = {CVPR},
+          doi = {10.1109/CVPR.2025.0001},
+          keywords = {Vision, Motion}
+        }
+        """
+        imported = client.post("/api/papers/import/bibtex", json={"bibtex": bib_input})
+        assert imported.status_code == 200 and imported.json()["updated"] == 1
+
+        single_bib = client.get("/api/papers/paperlens-demo/export/bibtex")
+        assert single_bib.status_code == 200
+        assert "@inproceedings{demo2025motion," in single_bib.text
+        assert "Alice Smith and Bob Chen" in single_bib.text
+        assert "Vision, Motion" in single_bib.text
+
+        lib_bib = client.get("/api/papers/export/bibtex?tag=Vision")
+        assert lib_bib.status_code == 200 and "Learning to See Through Motion" in lib_bib.text
+
+        # Mock Zotero Web API v3 for bidirectional pull + push
+        patched_urls = []
+        posted_payloads = []
+
+        class FakeZoteroResponse:
+            def __init__(self, payload, status=200, headers=None):
+                self._payload = payload
+                self.status_code = status
+                self.headers = headers or {}
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise httpx.HTTPStatusError("err", request=None, response=None)
+
+            def json(self):
+                return self._payload
+
+        class FakeZoteroClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def get(self, url, **kwargs):
+                return FakeZoteroResponse([
+                    {
+                        "key": "ZKEY0001", "version": 7,
+                        "data": {
+                            "itemType": "conferencePaper",
+                            "title": "Learning to See Through Motion",
+                            "DOI": "10.1109/CVPR.2025.0001",
+                            "tags": [{"tag": "FromZotero"}],
+                            "creators": [{"firstName": "Alice", "lastName": "Smith"}],
+                            "date": "2025",
+                        },
+                    },
+                    {
+                        "key": "ZNOTE01", "version": 8,
+                        "data": {"itemType": "note", "parentItem": "ZKEY0001", "note": "<p>Zotero key insight</p>"},
+                    },
+                    {
+                        "key": "ZKEY0002", "version": 9,
+                        "data": {"itemType": "preprint", "title": "Attention Is All You Need", "extra": "arXiv: 1706.03762"},
+                    },
+                ])
+
+            async def patch(self, url, json=None, headers=None):
+                patched_urls.append((url, json))
+                return FakeZoteroResponse({}, status=204, headers={"Last-Modified-Version": "10"})
+
+            async def post(self, url, json=None, headers=None):
+                posted_payloads.append((url, json))
+                return FakeZoteroResponse({"successful": {"0": {"key": "ZNEW01", "version": 11}}}, status=200)
+
+        monkeypatch.setattr(httpx, "AsyncClient", FakeZoteroClient)
+        client.post("/api/papers/paperlens-demo/notes", json={"notes": "Local takeaway"})
+        synced = client.post("/api/papers/zotero/sync", json={
+            "user_id": "123456", "api_key": "zotero-secret", "direction": "both",
+        })
+        assert synced.status_code == 200, synced.text
+        data = synced.json()
+        assert data["ok"] and data["pulled"] == 1 and data["pushed"] == 1
+        assert data["remote_arxiv_candidates"][0]["arxiv_id"] == "1706.03762"
+        paper = client.get("/api/papers/paperlens-demo").json()
+        assert "FromZotero" in paper["tags"] and "Zotero key insight" in paper["notes"]
+        assert paper["metadata"]["zotero_key"] == "ZKEY0001"
+        assert patched_urls and posted_payloads

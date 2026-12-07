@@ -11,12 +11,26 @@ export type Anchor = {
 export type Reference = { start: number; end: number; text: string; anchor_ids: string[]; targets: string[] }
 export type Paragraph = { id: string; text: string; page: number; references: Reference[]; table_rows?: string[][] | null; latex?: string | null }
 export type Section = { id: string; title: string; page: number; paragraphs: Paragraph[] }
+export type PaperMetadata = {
+  authors: string[]
+  year: string
+  venue: string
+  doi: string
+  arxiv_id: string
+  url: string
+  zotero_key: string
+  zotero_version: number
+  bibtex_key: string
+}
 export type PaperItem = {
   paper_id: string
   title: string
   source_filename: string
   page_count: number
   parser_engine: 'pymupdf' | 'mineru'
+  tags?: string[]
+  metadata?: PaperMetadata
+  annotation_count?: number
 }
 export type AnnotationTag = 'key' | 'method' | 'question' | 'translation'
 export type AnnotationColor = 'amber' | 'sky' | 'emerald' | 'rose'
@@ -45,6 +59,8 @@ export type Paper = PaperItem & {
   mindmap_source: 'offline' | 'llm'
   notes: string
   annotations?: Annotation[]
+  tags?: string[]
+  metadata?: PaperMetadata
   has_pdf: boolean
   page_sizes?: [number, number][]
   translations?: Record<string, Record<string, string>>

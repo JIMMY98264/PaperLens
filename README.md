@@ -91,7 +91,8 @@
 | **逻辑导图** | 可拖拽缩放 Markmap + 章节联动 | ✅ 离线结构 | AI 语义级导图 + 逐节点中英双语 |
 | **导读与核心句** | PDF 核心句定位 + 卡片联动 | ✅ 提取式 | AI 中文导读卡 + 每句译文与高亮原因 |
 | **图表与精读问答** | 图表公式裁剪对照 + BM25 证据检索 | ✅ | 基于原文证据的 AI 溯源回答 |
-| **导出与集成** | 带原生批注的 PDF / 译文 PDF / Obsidian Markdown | ✅ | 自动附带 AI 导读与中文译文汇总 |
+| **导出与集成** | 带原生批注的 PDF / 译文 PDF / Obsidian MD / BibTeX / Zotero 双向同步 | ✅ | 自动附带 AI 导读与中文译文汇总 |
+| **文献库与检索** | 多论文标签管理 + 跨文献语义/BM25 检索 + Docker Compose 部署 | ✅ | 跨语言语义扩展、重排与跨论文综述 |
 
 ---
 
@@ -109,7 +110,15 @@ cd PaperLens
 ```
 首次运行会自动创建 `.venv`、安装前后端依赖，并自动在浏览器打开 **`http://127.0.0.1:5173/`**。
 
-### 方式二：跨平台手动启动（Windows / macOS / Linux）
+### 方式二：Docker Compose 一键部署（推荐服务器 / 跨平台）
+```bash
+git clone https://github.com/Miya555orz/PaperLens.git
+cd PaperLens
+docker compose up -d --build
+```
+启动后直接访问 **`http://localhost:8000`**（内置前端静态资源、后端 API、CJK 字体，所有文献与缓存自动持久化在 `./data` 目录；可选复制 `.env.example` 为 `.env` 注入默认密钥）。
+
+### 方式三：跨平台手动启动（Windows / macOS / Linux）
 
 **1. 启动后端（FastAPI + PyMuPDF，端口 `8000`）**
 ```bash
@@ -193,9 +202,9 @@ npm run build:demo
 - [x] 原版 PDF 划词 4 色高亮、区域框选与带批注原 PDF 导出
 - [x] AI 中文导读摘要、双语逻辑导图与核心句译文/高亮原因联动卡片
 - [x] 左侧原 PDF + 右侧任意语言排版保留译文 PDF 与导出
-- [ ] 多论文文献库标签管理与跨文献语义检索
-- [ ] Docker Compose 一键部署镜像
-- [ ] Zotero / BibTeX 引用导出与双向同步
+- [x] 多论文文献库标签管理与跨文献语义检索
+- [x] Docker Compose 一键部署镜像
+- [x] Zotero / BibTeX 引用导出与双向同步
 
 ---
 

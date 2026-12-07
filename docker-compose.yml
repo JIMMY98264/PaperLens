@@ -1,0 +1,17 @@
+services:
+  paperlens:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paperlens
+    ports:
+      - "${PAPERLENS_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      PAPERLENS_DATA_DIR: /app/data
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      MINERU_API_TOKEN: ${MINERU_API_TOKEN:-}
+    restart: unless-stopped

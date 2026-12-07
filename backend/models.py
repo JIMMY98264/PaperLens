@@ -111,6 +111,18 @@ class PaperSummary(BaseModel):
     idea_highlights: list[IdeaHighlight] | None = None
 
 
+class PaperMetadata(BaseModel):
+    authors: list[str] = Field(default_factory=list)
+    year: str = ""
+    venue: str = ""
+    doi: str = ""
+    arxiv_id: str = ""
+    url: str = ""
+    zotero_key: str = ""
+    zotero_version: int = 0
+    bibtex_key: str = ""
+
+
 class PaperDocument(BaseModel):
     paper_id: str
     title: str
@@ -126,6 +138,8 @@ class PaperDocument(BaseModel):
     ai_summary: PaperSummary | None = None
     notes: str = ""
     annotations: list[Annotation] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    metadata: PaperMetadata = Field(default_factory=PaperMetadata)
     has_pdf: bool = False
     page_sizes: list[tuple[float, float]] = Field(default_factory=list)
     translations: dict[str, dict[str, str]] = Field(default_factory=dict)

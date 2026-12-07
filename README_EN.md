@@ -93,6 +93,14 @@ cd PaperLens
 ```
 First launch automatically creates `.venv`, installs dependencies, and opens **`http://127.0.0.1:5173/`**.
 
+### Docker Compose (One-Command Deployment)
+```bash
+git clone https://github.com/Miya555orz/PaperLens.git
+cd PaperLens
+docker compose up -d --build
+```
+Open **`http://localhost:8000`** — single container serving both the React UI and FastAPI backend with bundled CJK fonts and persistent `./data` storage.
+
 ### Manual Start (Windows / macOS / Linux)
 
 **Backend (FastAPI + PyMuPDF on port `8000`)**
