@@ -790,7 +790,7 @@ export default function App() {
         <button className={mobilePane === 'inspector' ? 'active' : ''} onClick={() => setMobilePane('inspector')}><Images size={15} />{copy.inspector}</button>
       </nav>
       <div className={'workspace show-' + mobilePane + (mode === 'split' && !splitPanelsOpen ? ' split-focus' : leftCollapsed ? ' left-collapsed' : '')}
-        ref={workspace} style={mode === 'split' && !splitPanelsOpen ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 29%' : width + '% 10px minmax(0, 1fr) 29%' }}>
+        ref={workspace} style={mode === 'split' && !splitPanelsOpen ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 28%' : width + '% 4px minmax(0, 1fr) 28%' }}>
         <aside className="pane navigation" aria-label={copy.navigation}>
           <div className="pane-bar">
             <div className="segmented" role="tablist" aria-label={copy.navigation}>

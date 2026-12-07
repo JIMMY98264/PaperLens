@@ -57,8 +57,8 @@ export default function Mindmap({ paper, jump, theme = 'light', copy }: {
       rootRef.current = root
 
       const colors = theme === 'dark'
-        ? ['#38bdf8', '#34d399', '#60a5fa', '#fbbf24', '#94a3b8']
-        : ['#0f172a', '#0284c7', '#059669', '#334155', '#b45309']
+        ? ['#a882ff', '#4ade80', '#7dd3fc', '#eab308', '#a1a1aa']
+        : ['#6246ea', '#0d9488', '#2563eb', '#d97706', '#52525b']
       const branches = new Map<string, number>()
       const instance = view.Markmap.create(element, {
         initialExpandLevel: 3,

@@ -909,3 +909,186 @@ mark.current-match { background: var(--mark-cur); outline: 1.5px solid #ca8a04; 
   .library-hub { min-width: 0; }
   .hub-zotero-grid, .hub-meta-form, .hub-zotero-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   Obsidian-Inspired Quiet Local-First Desktop Aesthetic
+   Neutral graphite dark / clean paper light, frameless edge-to-edge 1px
+   hairline panes, whisper-quiet ghost chrome, and Obsidian quote-style cards.
+   ========================================================================== */
+:root {
+  --canvas: #f5f5f7;
+  --glass: #f7f7f8;
+  --glass-strong: #ffffff;
+  --glass-soft: #f2f2f4;
+  --surface: #ffffff;
+  --surface-hover: rgba(0, 0, 0, 0.05);
+  --rule: rgba(0, 0, 0, 0.085);
+  --rule-strong: rgba(98, 70, 234, 0.38);
+  --specular: none;
+
+  --ink: #1c1c1e;
+  --prose: #2c2c30;
+  --muted: #66666e;
+  --faint: #9898a0;
+
+  --accent: #6246ea;
+  --accent-2: #1c1c1e;
+  --accent-soft: rgba(98, 70, 234, 0.10);
+  --accent-glow: rgba(98, 70, 234, 0.22);
+
+  --fig-bg: rgba(98, 70, 234, 0.10);
+  --fig-fg: #5438dc;
+  --tab-bg: rgba(13, 148, 136, 0.10);
+  --tab-fg: #0f766e;
+  --eq-bg: rgba(180, 83, 9, 0.10);
+  --eq-fg: #b45309;
+
+  --abstract-bg: #f6f6f8;
+  --flash-bg: rgba(98, 70, 234, 0.10);
+  --map-dot: rgba(0, 0, 0, 0.10);
+  --shadow-float: 0 4px 18px -4px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] {
+  --canvas: #161618;
+  --glass: #1a1a1d;
+  --glass-strong: #1e1e21;
+  --glass-soft: #222226;
+  --surface: #252529;
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --rule: rgba(255, 255, 255, 0.08);
+  --rule-strong: rgba(168, 130, 255, 0.44);
+  --specular: none;
+
+  --ink: #e4e4e7;
+  --prose: #d4d4d8;
+  --muted: #9696a0;
+  --faint: #676772;
+
+  --accent: #a882ff;
+  --accent-2: #7f6df2;
+  --accent-soft: rgba(168, 130, 255, 0.14);
+  --accent-glow: rgba(168, 130, 255, 0.26);
+
+  --fig-bg: rgba(168, 130, 255, 0.15);
+  --fig-fg: #c4b5fd;
+  --tab-bg: rgba(74, 222, 128, 0.13);
+  --tab-fg: #86efac;
+  --eq-bg: rgba(250, 204, 21, 0.14);
+  --eq-fg: #fde047;
+
+  --abstract-bg: #232327;
+  --flash-bg: rgba(168, 130, 255, 0.16);
+  --map-dot: rgba(255, 255, 255, 0.07);
+  --shadow-float: 0 10px 28px -8px rgba(0, 0, 0, 0.52), 0 1px 4px rgba(0, 0, 0, 0.32);
+}
+
+.ambient-backdrop { display: none; }
+
+/* Flush Edge-to-Edge Desktop Framing */
+.app-shell { padding: 0; gap: 0; background: var(--canvas); }
+.topbar {
+  height: 44px; padding: 0 12px; gap: 8px;
+  border: none; border-bottom: 1px solid var(--rule); border-radius: 0;
+  background: var(--canvas); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+}
+.wordmark { font-size: 14.5px; font-weight: 720; gap: 8px; padding-right: 10px; }
+.logo { width: 25px; height: 25px; border-radius: 6px; background: var(--accent); color: #fff; box-shadow: none; }
+[data-theme="dark"] .logo { background: #7f6df2; color: #fff; }
+
+.library-select {
+  height: 30px; width: 248px; border-radius: 6px; border-color: transparent;
+  background: var(--glass-soft); padding-left: 8px;
+}
+.library-select:hover { border-color: var(--rule); background: var(--surface); }
+.library-select select { font-size: 12.5px; }
+
+.top-actions { gap: 2px; }
+.button, .icon-button { height: 30px; border-radius: 6px; padding: 0 10px; font-size: 12px; font-weight: 560; background: var(--surface); }
+.icon-button { width: 30px; padding: 0; }
+.mini-icon { width: 26px; height: 26px; border-radius: 5px; border-color: transparent; background: transparent; }
+.mini-icon:hover:not(:disabled) { background: var(--surface-hover); border-color: transparent; transform: none; }
+.button.small { height: 26px; padding: 0 8px; border-radius: 5px; font-size: 11.5px; }
+
+/* Quiet Ghost Chrome in Topbar */
+.topbar .button:not(.primary), .topbar .icon-button {
+  border-color: transparent; background: transparent; color: var(--muted);
+}
+.topbar .button:not(.primary):hover:not(:disabled), .topbar .icon-button:hover:not(:disabled) {
+  background: var(--surface-hover); color: var(--ink); border-color: transparent; transform: none;
+}
+.button:hover:not(:disabled), .icon-button:hover:not(:disabled) { transform: none; }
+.button.primary {
+  background: var(--accent); color: #ffffff; border-color: transparent; box-shadow: none;
+}
+.button.primary:hover:not(:disabled) { background: #5238d4; border-color: transparent; }
+[data-theme="dark"] .button.primary { background: #7f6df2; color: #ffffff; border-color: transparent; }
+[data-theme="dark"] .button.primary:hover:not(:disabled) { background: #907ff7; border-color: transparent; }
+
+/* Frameless 1px Hairline Split Panes */
+.pane {
+  border: none; border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: var(--glass);
+}
+.navigation { border-right: 1px solid var(--rule); }
+.reader { margin-right: 0; border-right: 1px solid var(--rule); background: var(--glass-strong); }
+.inspector { background: var(--glass); }
+
+.resize-handle { margin-left: -2px; margin-right: -2px; background: transparent; }
+.resize-handle::after {
+  top: 0; bottom: 0; height: 100%; width: 2px; border-radius: 0;
+  transform: translateX(-50%); background: var(--accent); opacity: 0;
+}
+.resize-handle:hover::after, .resize-handle:active::after { height: 100%; opacity: 0.8; }
+
+/* Compact Single-Row Tab Strip & Micro-Status Footer */
+.pane-bar {
+  height: 38px; padding: 0 10px; background: var(--canvas);
+  border-bottom: 1px solid var(--rule);
+}
+.reader .pane-bar { padding: 0 12px; background: var(--glass); }
+.segmented { background: transparent; padding: 2px; gap: 2px; border-radius: 6px; }
+.segmented button { height: 26px; padding: 0 9px; border-radius: 5px; font-weight: 560; }
+.segmented button:hover { background: var(--surface-hover); color: var(--ink); }
+.segmented button.active {
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.pane-footer, .reader-status {
+  height: 28px; min-height: 28px; padding: 0 12px; font-size: 11px;
+  color: var(--faint); background: var(--canvas); border-top: 1px solid var(--rule);
+}
+.status-dot { width: 6px; height: 6px; background: var(--accent); box-shadow: none; }
+
+/* Mindmap Node Restraint */
+.map-label {
+  background: var(--surface); border-radius: 6px; border: 1px solid var(--rule);
+  box-shadow: none; padding: 3px 8px;
+}
+.map-label.root-node { background: var(--accent); color: #ffffff; box-shadow: none; border-radius: 6px; }
+[data-theme="dark"] .map-label.root-node { background: #7f6df2; color: #ffffff; }
+.map-controls { background: var(--surface); border: 1px solid var(--rule); border-radius: 7px; box-shadow: none; }
+
+/* Quiet PDF Page Chrome & Obsidian Quote-Style Cards */
+.pdf-scroll { background: var(--canvas); }
+.pdf-page-bar {
+  min-height: 30px; padding: 4px 9px; border-radius: 6px 6px 0 0;
+  background: var(--glass); border-color: var(--rule);
+}
+.summary-card {
+  border-radius: 7px; border: 1px solid var(--rule);
+  background: var(--glass); box-shadow: none;
+}
+.annotation-card {
+  border: 1px solid transparent; border-inline-start: 3px solid var(--ann-accent);
+  border-radius: 6px; background: var(--glass-soft); box-shadow: none; padding: 10px 12px;
+}
+.annotation-card:hover { border-color: var(--rule); border-inline-start-color: var(--ann-accent); }
+.annotation-card.selected { border-color: var(--rule-strong); border-inline-start-color: var(--ann-accent); box-shadow: none; }
+.annotation-card blockquote { font-style: normal; color: var(--ink); }
+.annotation-translation { background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; padding: 7px 9px; }
+.idea-reason { background: transparent; border: none; border-inline-start: 2px solid var(--rule-strong); border-radius: 0; padding: 2px 0 2px 9px; }
+.annotation-exports { background: var(--canvas); padding: 8px 12px; }
+.notes-studio-content { padding: 11px 12px; }
+.workspace.split-focus .reader { border-right: none; }
