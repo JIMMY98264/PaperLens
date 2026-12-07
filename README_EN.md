@@ -2,7 +2,8 @@
 
 <h1>PaperLens</h1>
 
-<p><strong>A local-first workbench laser-focused on deep-reading a single paper:<br />Layout-preserving side-by-side bilingual PDF · Native PDF annotation write-back · 100% offline-ready</strong></p>
+<p><strong>PaperLens: A Privacy-First, Offline-Ready Local PDF Reader Built for Researchers</strong></p>
+<p><sub>100% Local-First · Layout-Preserving Side-by-Side Bilingual PDF · Native PDF Annotation Write-Back · Supports Local LLMs (Ollama / vLLM)</sub></p>
 
 <p>
   <a href="./README.md">简体中文</a> ·
@@ -34,19 +35,22 @@
 
 ## 🎯 Why PaperLens?
 
-Every single task in academic reading already has standalone tools — browser translation plugins, reference managers, or cloud PDF chatbots — yet **deep-reading one tough paper** still forces you to jump between four apps, lose layouts, or upload unpublished drafts to cloud servers.
+Unpublished manuscripts, double-blind review drafts, and lab technical reports **should never be uploaded to third-party clouds** just to get clean bilingual reading or annotations.
 
-**PaperLens focuses relentlessly on one sharp, unified anchor**:
+**PaperLens is engineered offline-first so your papers and notes never leave your machine**:
 
-> **Layout-Preserving Local Bilingual PDF + Native PDF Annotation Write-Back + Full Local Privacy**
+> **100% Offline-Capable Privacy + Layout-Preserving Bilingual PDF + Native PDF Annotation Write-Back**
+
+- **Full core workflow with zero API keys**: Read original PDFs, highlight in 4 colors, box figures/equations, export native annotated PDFs, inspect pinned figures, browse offline logic maps, and run local BM25 Q&amp;A completely offline.
+- **Air-gapped AI option**: Connect local **Ollama / vLLM / LM Studio** (or your own OpenAI-compatible key) with zero intermediary proxy servers.
 
 | Pain Point | Browser Translators<br><sub>(Immersive Translate)</sub> | Reference Readers<br><sub>(Zotero / MarginNote)</sub> | Cloud PDF Copilots<br><sub>(ChatPDF, etc.)</sub> | **PaperLens** |
 | :--- | :---: | :---: | :---: | :---: |
+| **100% local-first — unpublished drafts never leave your disk** | Extension cloud | ✅ | ❌ Cloud upload | **✅ Local disk / self-hosted Docker** |
+| **Offline-ready with zero API key (read, annotate, map, BM25 Q&amp;A)** | ❌ | ✅ | ❌ | **✅ Full offline fallback + local LLMs** |
 | **Side-by-side original + layout-preserved translated PDF**<sub>(protects figures, equations &amp; booktabs tables)</sub> | Paid / limited | ❌ | ❌ | **✅ Vector PDF, 7 target languages** |
 | **Export 2-up Side-by-Side PDF &amp; Native Annotated PDF**<sub>(ready for GoodNotes / Notability)</sub> | Watermarked / capped | Original only | ❌ | **✅ Native clickable highlights + appendix** |
-| **100% local-first — unpublished PDFs never leave your machine** | Extension cloud | ✅ | ❌ Cloud upload | **✅ Local disk / Docker self-hosted** |
-| **Works offline with zero API key (read, annotate, BM25 Q&amp;A)** | ❌ | ✅ | ❌ | **✅ Full offline fallback** |
-| **Zero subscription — bring any OpenAI-compatible API key** | Subscription | Paid / Sub | Subscription | **✅ MIT Open Source** |
+| **Zero subscription, auditable open-source code** | Subscription | Paid / Sub | Subscription | **✅ MIT Open Source** |
 
 ---
 
