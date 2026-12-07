@@ -64,7 +64,7 @@ def _three_line_table_rects(page: fitz.Page) -> list[fitz.Rect]:
     rules: list[fitz.Rect] = []
     for drawing in page.get_drawings():
         rect = fitz.Rect(drawing["rect"]) & bounds
-        if rect.width >= 110 and rect.height <= 3.5 and rect.y0 > 45 and rect.y1 < bounds.height - 45:
+        if rect.width >= 75 and rect.height <= 4.5 and rect.y0 > 45 and rect.y1 < bounds.height - 45:
             rules.append(rect)
     if len(rules) < 2:
         return []

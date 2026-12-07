@@ -111,6 +111,11 @@ class PaperSummary(BaseModel):
     idea_highlights: list[IdeaHighlight] | None = None
 
 
+class PaperLink(BaseModel):
+    target_id: str
+    label: str = ""
+
+
 class PaperMetadata(BaseModel):
     authors: list[str] = Field(default_factory=list)
     year: str = ""
@@ -139,6 +144,8 @@ class PaperDocument(BaseModel):
     notes: str = ""
     annotations: list[Annotation] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
+    folder: str = ""
+    links: list[PaperLink] = Field(default_factory=list)
     metadata: PaperMetadata = Field(default_factory=PaperMetadata)
     has_pdf: bool = False
     page_sizes: list[tuple[float, float]] = Field(default_factory=list)

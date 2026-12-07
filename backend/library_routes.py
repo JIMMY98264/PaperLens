@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from . import library, research
-from .models import PaperDocument, PaperMetadata
+from .models import PaperDocument, PaperLink, PaperMetadata
 
 router = APIRouter(prefix="/api/papers")
 
@@ -34,7 +34,14 @@ class LibrarySearchRequest(BaseModel):
 
 class LibraryUpdateRequest(BaseModel):
     tags: list[str] | None = None
+    folder: str | None = None
+    links: list[PaperLink] | None = None
     metadata: PaperMetadata | None = None
+
+
+class PaperLinkRequest(BaseModel):
+    target_id: str = Field(min_length=1, max_length=40)
+    label: str = Field(default="", max_length=40)
 
 
 class BibtexImportRequest(BaseModel):
@@ -47,6 +54,11 @@ class ZoteroSyncRequest(BaseModel):
     library_type: Literal["users", "groups"] = "users"
     direction: Literal["both", "pull", "push"] = "both"
     paper_id: str | None = None
+
+
+@router.get("/graph")
+def paper_graph():
+    return library.build_paper_graph(_all_papers())
 
 
 @router.post("/search")
@@ -162,14 +174,52 @@ async def zotero_sync(request: ZoteroSyncRequest):
 def update_paper_library(paper_id: str, request: LibraryUpdateRequest):
     from .main import LOCK, PAPERS, atomic_text, read
 
+    valid_ids = {p.paper_id for p in _all_papers()}
     with LOCK:
         paper = read(paper_id)
         if request.tags is not None:
             paper.tags = library.normalize_tags(request.tags)
+        if request.folder is not None:
+            paper.folder = library.normalize_folder(request.folder)
+        if request.links is not None:
+            paper.links = library.normalize_links(request.links, paper_id, valid_ids)
         if request.metadata is not None:
             paper.metadata = request.metadata
         atomic_text(PAPERS / paper_id / "paper.json", paper.model_dump_json(indent=2))
-        return {"paper_id": paper.paper_id, "tags": paper.tags, "metadata": library.infer_metadata(paper).model_dump()}
+        return {
+            "paper_id": paper.paper_id,
+            "tags": paper.tags,
+            "folder": paper.folder,
+            "links": [link.model_dump() for link in paper.links],
+            "metadata": library.infer_metadata(paper).model_dump(),
+        }
+
+
+@router.post("/{paper_id}/links")
+def upsert_paper_link(paper_id: str, request: PaperLinkRequest):
+    from .main import LOCK, PAPERS, atomic_text, read
+
+    valid_ids = {p.paper_id for p in _all_papers()}
+    if request.target_id not in valid_ids or request.target_id == paper_id:
+        raise HTTPException(422, "Choose another valid paper in the library.")
+    with LOCK:
+        paper = read(paper_id)
+        updated = [link for link in paper.links if link.target_id != request.target_id]
+        updated.append(PaperLink(target_id=request.target_id, label=" ".join(request.label.split()).strip()[:40]))
+        paper.links = library.normalize_links(updated, paper_id, valid_ids)
+        atomic_text(PAPERS / paper_id / "paper.json", paper.model_dump_json(indent=2))
+        return {"paper_id": paper.paper_id, "links": [link.model_dump() for link in paper.links]}
+
+
+@router.delete("/{paper_id}/links/{target_id}")
+def delete_paper_link(paper_id: str, target_id: str):
+    from .main import LOCK, PAPERS, atomic_text, read
+
+    with LOCK:
+        paper = read(paper_id)
+        paper.links = [link for link in paper.links if link.target_id != target_id]
+        atomic_text(PAPERS / paper_id / "paper.json", paper.model_dump_json(indent=2))
+        return {"paper_id": paper.paper_id, "links": [link.model_dump() for link in paper.links]}
 
 
 @router.get("/{paper_id}/export/bibtex")

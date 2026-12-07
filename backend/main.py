@@ -101,7 +101,9 @@ def list_papers():
         papers.append({
             "paper_id": paper.paper_id, "title": paper.title, "source_filename": paper.source_filename,
             "page_count": paper.page_count, "parser_engine": paper.parser_engine,
-            "tags": paper.tags, "metadata": infer_metadata(paper).model_dump(),
+            "tags": paper.tags, "folder": paper.folder,
+            "links": [link.model_dump() for link in paper.links],
+            "metadata": infer_metadata(paper).model_dump(),
             "annotation_count": len(paper.annotations),
         })
     return sorted(papers, key=lambda paper: (paper["paper_id"] != DEMO_ID, paper["title"].casefold()))

@@ -1013,3 +1013,52 @@ def test_two_column_equation_table_protection_and_dual_bilingual_export(tmp_path
             assert len(single_pdf) >= 2
             assert [a.type[1] for a in single_pdf[0].annots()] == ["Highlight"]
             assert "中文双栏译文" in single_pdf[0].get_text()
+
+
+def test_vault_folders_and_directed_paper_graph(tmp_path, monkeypatch):
+    from backend import main
+    from backend.models import PaperBuilder, PaperDocument
+
+    monkeypatch.setattr(main, "DATA", tmp_path)
+    monkeypatch.setattr(main, "PAPERS", tmp_path / "papers")
+    main.PAPERS.mkdir()
+
+    b1 = PaperBuilder("Attention Is All You Need")
+    b1.heading("Abstract", 1)
+    b1.paragraph("We propose the Transformer architecture based solely on attention.", 1)
+    p1 = PaperDocument(paper_id="1" * 24, title=b1.title, source_filename="1706.03762.pdf",
+                       page_count=1, parser_engine="pymupdf", sections=b1.sections, anchors={})
+
+    b2 = PaperBuilder("Real-Time Sparse Transformer Scheduling")
+    b2.heading("Intro", 1)
+    b2.paragraph("Building on Attention Is All You Need (1706.03762), we bound tail latency.", 1)
+    p2 = PaperDocument(paper_id="2" * 24, title=b2.title, source_filename="rt_transformer.pdf",
+                       page_count=1, parser_engine="pymupdf", sections=b2.sections, anchors={},
+                       notes="Compared against [[Learning to See Through Motion]] in experiments.")
+
+    for p in (p1, p2):
+        (main.PAPERS / p.paper_id).mkdir()
+        main.save(main.PAPERS / p.paper_id, p)
+
+    with TestClient(main.app) as client:
+        moved = client.patch(f"/api/papers/{p2.paper_id}/library", json={"folder": "Systems/Scheduling"})
+        assert moved.status_code == 200 and moved.json()["folder"] == "Systems/Scheduling"
+
+        linked = client.post(f"/api/papers/{p2.paper_id}/links", json={"target_id": p1.paper_id, "label": "改进自"})
+        assert linked.status_code == 200 and linked.json()["links"][0]["label"] == "改进自"
+
+        graph = client.get("/api/papers/graph").json()
+        assert "Systems/Scheduling" in graph["folders"]
+        edges = {(e["source"], e["target"]): e for e in graph["edges"]}
+        # Manual directed link takes priority over auto-citation
+        assert edges[(p2.paper_id, p1.paper_id)]["kind"] == "manual"
+        assert edges[(p2.paper_id, p1.paper_id)]["label"] == "改进自"
+        # Obsidian [[wikilink]] in notes automatically creates a directed edge
+        assert edges[(p2.paper_id, "paperlens-demo")]["kind"] == "wikilink"
+
+        removed = client.delete(f"/api/papers/{p2.paper_id}/links/{p1.paper_id}")
+        assert removed.status_code == 200 and removed.json()["links"] == []
+        # After removing manual link, auto-detected citation edge remains!
+        graph2 = client.get("/api/papers/graph").json()
+        edges2 = {(e["source"], e["target"]): e for e in graph2["edges"]}
+        assert edges2[(p2.paper_id, p1.paper_id)]["kind"] == "citation"

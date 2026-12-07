@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from . import research
-from .models import PaperDocument, PaperMetadata
+from .models import PaperDocument, PaperLink, PaperMetadata
 
 ARXIV_RE = re.compile(r"\b(?:arXiv:\s*)?(\d{4}\.\d{4,5}(?:v\d+)?)\b", re.I)
 DOI_RE = re.compile(r"\b(10\.\d{4,9}/[-._;()/:A-Z0-9]+)\b", re.I)
@@ -30,6 +30,97 @@ def normalize_tags(tags: list[str]) -> list[str]:
         if len(cleaned) >= 20:
             break
     return cleaned
+
+
+def normalize_folder(folder: str) -> str:
+    raw = (folder or "").replace("\\", "/").strip()
+    parts = [
+        " ".join(seg.split()).strip()[:28]
+        for seg in raw.split("/")
+        if seg.strip() and seg.strip() not in (".", "..")
+    ]
+    return "/".join(parts[:3])
+
+
+def normalize_links(links: list[PaperLink], self_id: str, valid_ids: set[str]) -> list[PaperLink]:
+    seen = set()
+    out: list[PaperLink] = []
+    for item in links:
+        tid = (item.target_id or "").strip()
+        if not tid or tid == self_id or tid not in valid_ids or tid in seen:
+            continue
+        seen.add(tid)
+        out.append(PaperLink(target_id=tid, label=" ".join((item.label or "").split()).strip()[:40]))
+    return out
+
+
+WIKILINK_RE = re.compile(r"\[\[([^\[\]]{2,160})\]\]")
+
+
+def build_paper_graph(papers: list[PaperDocument]) -> dict[str, Any]:
+    """Build an Obsidian-style directed knowledge graph (manual links + [[wikilinks]] + auto-citations)."""
+    by_id = {p.paper_id: p for p in papers}
+    edge_map: dict[tuple[str, str], dict[str, Any]] = {}
+    degree: Counter[str] = Counter()
+
+    def add_edge(src: str, dst: str, label: str, kind: str):
+        if src == dst or src not in by_id or dst not in by_id:
+            return
+        key = (src, dst)
+        existing = edge_map.get(key)
+        # Priority: manual > wikilink > citation
+        rank = {"manual": 3, "wikilink": 2, "citation": 1}
+        if existing and rank[existing["kind"]] >= rank[kind]:
+            return
+        edge_map[key] = {"source": src, "target": dst, "label": label, "kind": kind}
+
+    # 1. Explicit manual directed links
+    for p in papers:
+        for link in p.links:
+            add_edge(p.paper_id, link.target_id, link.label or "关联", "manual")
+
+    # 2. Obsidian-style [[Title]] wikilinks in notes & annotation comments
+    for p in papers:
+        note_blob = p.notes + "\n" + "\n".join(a.comment for a in p.annotations if a.comment)
+        for ref in WIKILINK_RE.findall(note_blob):
+            target = match_paper(papers, title=ref, arxiv_id=ref)
+            if target and target.paper_id != p.paper_id:
+                add_edge(p.paper_id, target.paper_id, "笔记引用", "wikilink")
+
+    # 3. Auto-detected cross-paper citations (title or arXiv ID mentioned in body/references)
+    meta_map = {p.paper_id: infer_metadata(p) for p in papers}
+    for src in papers:
+        body = " ".join(par.text for sec in src.sections for par in sec.paragraphs).casefold()
+        if not body:
+            continue
+        for dst in papers:
+            if dst.paper_id == src.paper_id:
+                continue
+            aid = meta_map[dst.paper_id].arxiv_id.strip().casefold()
+            aid_base = re.sub(r"v\d+$", "", aid)
+            title_lc = " ".join(dst.title.split()).casefold()
+            if (aid_base and len(aid_base) >= 9 and aid_base in body) or (len(title_lc) >= 18 and title_lc in body):
+                add_edge(src.paper_id, dst.paper_id, "引用", "citation")
+
+    edges = list(edge_map.values())
+    for e in edges:
+        degree[e["source"]] += 1
+        degree[e["target"]] += 1
+
+    folders = sorted({p.folder for p in papers if p.folder})
+    nodes = [
+        {
+            "id": p.paper_id,
+            "title": p.title,
+            "folder": p.folder,
+            "tags": p.tags,
+            "page_count": p.page_count,
+            "annotation_count": len(p.annotations),
+            "degree": degree[p.paper_id],
+        }
+        for p in sorted(papers, key=lambda item: item.title.casefold())
+    ]
+    return {"nodes": nodes, "edges": edges, "folders": folders}
 
 
 def infer_metadata(paper: PaperDocument) -> PaperMetadata:

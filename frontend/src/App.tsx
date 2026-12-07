@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import {
-  BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Download, FileText, FolderInput,
-  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, NotebookPen, PanelLeftClose, RefreshCw, ScanLine, Settings, Sigma,
+  BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Copy, Download, FileText, Folder, FolderInput,
+  GitFork, Image, Images, Languages, Library, List, Maximize2, Moon, Network, NotebookPen, PanelLeftClose, RefreshCw, ScanLine, Settings, Sigma,
   Sparkles, Sun, Table2, Upload, X,
 } from 'lucide-react'
 import { getCopy } from './i18n'
@@ -12,6 +12,8 @@ import Reader from './Reader'
 import MathText from './MathText'
 import ResearchPanel from './ResearchPanel'
 import LibraryHub from './LibraryHub'
+import VaultPane from './VaultPane'
+import PaperGraph from './PaperGraph'
 import NotesPanel, { ExportActions } from './NotesPanel'
 import type { NotesMode } from './NotesPanel'
 import type { SelectionAction } from './SelectionTools'
@@ -27,7 +29,7 @@ import type { Anchor, Annotation, AnnotationDraft, HighlightRect, IdeaHighlight,
 const icons = { figure: Image, table: Table2, equation: Sigma }
 type InspectorTab = 'anchor' | 'gallery' | 'digest' | 'notes'
 type GalleryFilter = 'all' | 'figure' | 'table' | 'equation'
-type ModalValue = { kind: 'settings' | 'arxiv' | 'library' } | { kind: 'image'; anchor: Anchor }
+type ModalValue = { kind: 'settings' | 'arxiv' | 'library' | 'graph' } | { kind: 'image'; anchor: Anchor }
 
 function Dialog({ title, closeLabel, close, children, wide = false }: { title: string; closeLabel: string; close: () => void; children: ReactNode; wide?: boolean }) {
   const element = useRef<HTMLDialogElement>(null)
@@ -69,7 +71,7 @@ export default function App() {
   const [busy, setBusy] = useState<string>(() => getCopy(localStorage.getItem('paperlens.lang') === 'en' ? 'en' : 'zh').openingLibrary)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [left, setLeft] = useState<'map' | 'outline'>('map')
+  const [left, setLeft] = useState<'vault' | 'map' | 'outline'>('map')
   const [right, setRight] = useState<InspectorTab>('anchor')
   const [notesMode, setNotesMode] = useState<NotesMode>('cards')
   const [quickDraft, setQuickDraft] = useState<AnnotationDraft | null>(null)
@@ -757,6 +759,7 @@ export default function App() {
         }}>{copy.arxiv}</button>
         <button className="button folder-button" disabled={!!busy} onClick={() => folder.current?.click()}><FolderInput size={15} />{copy.importMineru}</button>
         <button className="button" disabled={!!busy} onClick={() => setModal({ kind: 'library' })}><Library size={14} />{copy.libraryHub}</button>
+        <button className="button" disabled={!!busy} onClick={() => setModal({ kind: 'graph' })}><Network size={14} />{copy.graphView}</button>
       </div>}
       <div className="top-spacer" />
       <button className="button lang-btn" title={copy.toggleLang} aria-label={copy.toggleLang}
@@ -789,11 +792,12 @@ export default function App() {
         <button className={mobilePane === 'reader' ? 'active' : ''} onClick={() => setMobilePane('reader')}><BookOpen size={15} />{copy.reader}</button>
         <button className={mobilePane === 'inspector' ? 'active' : ''} onClick={() => setMobilePane('inspector')}><Images size={15} />{copy.inspector}</button>
       </nav>
-      <div className={'workspace show-' + mobilePane + (mode === 'split' && !splitPanelsOpen ? ' split-focus' : leftCollapsed ? ' left-collapsed' : '')}
-        ref={workspace} style={mode === 'split' && !splitPanelsOpen ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 28%' : width + '% 4px minmax(0, 1fr) 28%' }}>
+      <div className={'workspace show-' + mobilePane + (mode === 'split' ? (splitPanelsOpen ? ' split-right-only' : ' split-focus') : leftCollapsed ? ' left-collapsed' : '')}
+        ref={workspace} style={mode === 'split' ? undefined : { gridTemplateColumns: leftCollapsed ? 'minmax(0, 1fr) 28%' : width + '% 4px minmax(0, 1fr) 28%' }}>
         <aside className="pane navigation" aria-label={copy.navigation}>
           <div className="pane-bar">
             <div className="segmented" role="tablist" aria-label={copy.navigation}>
+              <button className={left === 'vault' ? 'active' : ''} aria-pressed={left === 'vault'} onClick={() => setLeft('vault')}><Folder size={13} />{copy.vaultTab}</button>
               <button className={left === 'map' ? 'active' : ''} aria-pressed={left === 'map'} onClick={() => setLeft('map')}><GitFork size={13} />{copy.logicMap}</button>
               <button className={left === 'outline' ? 'active' : ''} aria-pressed={left === 'outline'} onClick={() => setLeft('outline')}><List size={14} />{copy.outline}</button>
             </div>
@@ -808,7 +812,17 @@ export default function App() {
               </button>
             </div>
           </div>
-          {left === 'map' ? <Mindmap paper={paper} jump={jump} theme={theme} copy={copy} /> : <nav className="outline" aria-label={copy.outline}>
+          {left === 'vault' ? <VaultPane
+            copy={copy}
+            library={library}
+            currentPaperId={paper.paper_id}
+            onSelectPaper={id => void load(id)}
+            onOpenGraph={() => setModal({ kind: 'graph' })}
+            onRefreshLibrary={async () => {
+              const items = await api<PaperItem[]>('')
+              setLibrary(items)
+            }}
+          /> : left === 'map' ? <Mindmap paper={paper} jump={jump} theme={theme} copy={copy} /> : <nav className="outline" aria-label={copy.outline}>
             {paper.sections.map(section => <button key={section.id} className={sectionId === section.id ? 'current' : ''}
               onClick={() => jump(section.id)}><span>{section.title}</span><small>{formatPage(section.page)}</small></button>)}
           </nav>}
@@ -1035,6 +1049,17 @@ export default function App() {
           }
         }}
         onNotice={showNotice}
+      />
+    </Dialog>}
+    {modal?.kind === 'graph' && <Dialog closeLabel={copy.close} wide title={copy.graphTitle} close={() => setModal(null)}>
+      <PaperGraph
+        copy={copy}
+        currentPaperId={paper?.paper_id || ''}
+        onOpenPaper={id => { setModal(null); void load(id) }}
+        onRefreshLibrary={async () => {
+          const items = await api<PaperItem[]>('')
+          setLibrary(items)
+        }}
       />
     </Dialog>}
     {modal?.kind === 'image' && <Dialog closeLabel={copy.close} wide title={modal.anchor.label} close={() => setModal(null)}>

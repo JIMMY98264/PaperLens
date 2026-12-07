@@ -7,8 +7,8 @@ export async function pdfEngine() {
   return pdf
 }
 
-export default function PdfLayers({ source, page, onError, onSize }: {
-  source: PDFDocumentProxy; page: number; onError: () => void; onSize: (size: [number, number]) => void
+export default function PdfLayers({ source, page, displayPage, onError, onSize, onRendered }: {
+  source: PDFDocumentProxy; page: number; displayPage?: number; onError: () => void; onSize: (size: [number, number]) => void; onRendered?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -53,16 +53,17 @@ export default function PdfLayers({ source, page, onError, onSize }: {
       render = pdfPage.render({ canvas: surface, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] })
       selection = new api.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: text, viewport })
       await Promise.all([render.promise, selection.render()])
+      if (active) onRendered?.()
     }).catch(() => { if (active) onError() })
     return () => {
       active = false
       render?.cancel()
       selection?.cancel()
     }
-  }, [pdfPage, width, onError])
+  }, [pdfPage, width, onError, onRendered])
 
   return <>
     <canvas ref={canvas} aria-hidden="true" className="pdf-canvas" />
-    <div ref={layer} className="textLayer pdf-text-layer" data-pdf-text-layer={page} />
+    <div ref={layer} className="textLayer pdf-text-layer" data-pdf-text-layer={displayPage ?? page} />
   </>
 }

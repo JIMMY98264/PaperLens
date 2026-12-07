@@ -11,6 +11,7 @@ export type Anchor = {
 export type Reference = { start: number; end: number; text: string; anchor_ids: string[]; targets: string[] }
 export type Paragraph = { id: string; text: string; page: number; references: Reference[]; table_rows?: string[][] | null; latex?: string | null }
 export type Section = { id: string; title: string; page: number; paragraphs: Paragraph[] }
+export type PaperLink = { target_id: string; label: string }
 export type PaperMetadata = {
   authors: string[]
   year: string
@@ -29,6 +30,8 @@ export type PaperItem = {
   page_count: number
   parser_engine: 'pymupdf' | 'mineru'
   tags?: string[]
+  folder?: string
+  links?: PaperLink[]
   metadata?: PaperMetadata
   annotation_count?: number
 }
@@ -60,6 +63,8 @@ export type Paper = PaperItem & {
   notes: string
   annotations?: Annotation[]
   tags?: string[]
+  folder?: string
+  links?: PaperLink[]
   metadata?: PaperMetadata
   has_pdf: boolean
   page_sizes?: [number, number][]

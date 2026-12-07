@@ -204,6 +204,14 @@ function PdfPages({ paper, zoom, showIdeas, orderedIdeas, split, ...tools }: Pag
           autoTranslate={split.autoTranslate}
           copy={tools.copy}
           lang={tools.lang}
+          annotations={annotations.get(pageNumber) || []}
+          ideas={showIdeas ? ideas.get(pageNumber) : undefined}
+          activeAnnotation={tools.activeAnnotation}
+          activeIdea={tools.activeIdea}
+          areaMode={tools.areaMode}
+          openAnnotation={tools.openAnnotation}
+          openIdea={tools.openIdea}
+          saveArea={tools.saveArea}
           onTranslate={force => split.translatePage(pageNumber, force)}
           openSettings={split.openSettings}
         />
