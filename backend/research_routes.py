@@ -244,7 +244,8 @@ async def translate_pdf_page(paper_id: str, request: TranslatePdfPageRequest):
     page_url = f"/api/papers/{paper_id}/pdf/translated/{lang_code}/{request.page}"
 
     async with requests[hash((paper_id, "pdf-page", lang_code, request.page)) % len(requests)]:
-        if target_path.is_file() and not request.force:
+        is_current = pdf_translate.list_cached_pages(folder, lang_code)
+        if request.page in is_current and target_path.is_file() and not request.force:
             return {"ok": True, "page": request.page, "lang": lang_code, "cached": True, "url": page_url}
 
         def extract():
@@ -265,6 +266,7 @@ async def translate_pdf_page(paper_id: str, request: TranslatePdfPageRequest):
                 original_bytes, request.page, blocks, translations, lang_code
             )
             with LOCK:
+                pdf_translate.ensure_cache_version(folder, lang_code)
                 _atomic_bytes(target_path, rendered)
 
         await run_in_threadpool(render_and_save)

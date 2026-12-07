@@ -338,7 +338,7 @@ export default function Reader({ paper, viewport, sectionId, flash, activeAnchor
       {mode === 'pdf' || mode === 'split' ? <PdfPages paper={paper} zoom={zoom} copy={copy} lang={lang} select={select} annotatePage={annotatePage}
         areaMode={areaMode} saveArea={saveArea} openAnnotation={openAnnotation} activeAnnotation={activeAnnotation}
         orderedIdeas={orderedIdeas} openIdea={openIdea} activeIdea={activeIdea} showIdeas={showIdeas}
-        split={mode === 'split' ? splitPdf : undefined} />
+        translateQuote={translateAnnotation} split={mode === 'split' ? splitPdf : undefined} />
         : <div className="paper-content" style={font.family ? { '--font-reading': font.family } as CSSProperties : undefined}>
         <header className="paper-header">
           <div className="paper-kind"><FileText size={12} />{paper.paper_id === 'paperlens-demo' ? copy.samplePaper : copy.researchPaper}</div>

@@ -18,6 +18,7 @@ type PageTools = {
   select: (ids: string[], navigate?: boolean) => void
   annotatePage: (page: number) => void; openAnnotation: (id: string) => void; openIdea: (index: number) => void
   saveArea: (page: number, rect: HighlightRect) => void
+  translateQuote?: (quote: string) => Promise<string>
 }
 
 const PdfPage = memo(function PdfPage({ page, paper, source, fallback, ids, annotations, ideas, zoom, copy, lang,
@@ -212,6 +213,7 @@ function PdfPages({ paper, zoom, showIdeas, orderedIdeas, split, ...tools }: Pag
           openAnnotation={tools.openAnnotation}
           openIdea={tools.openIdea}
           saveArea={tools.saveArea}
+          translateQuote={tools.translateQuote}
           onTranslate={force => split.translatePage(pageNumber, force)}
           openSettings={split.openSettings}
         />

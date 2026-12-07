@@ -396,13 +396,29 @@ def cache_dir(paper_folder: Path, target_lang: str) -> Path:
     return paper_folder / "bilingual_pdf" / normalize_lang(target_lang)
 
 
+LAYOUT_CACHE_VERSION = "2"
+
+
 def cached_page_path(paper_folder: Path, target_lang: str, page_number: int) -> Path:
     return cache_dir(paper_folder, target_lang) / f"page_{page_number}.pdf"
+
+
+def ensure_cache_version(paper_folder: Path, target_lang: str):
+    folder = cache_dir(paper_folder, target_lang)
+    version_file = folder / ".version"
+    if folder.is_dir() and (not version_file.is_file() or version_file.read_text(encoding="utf-8").strip() != LAYOUT_CACHE_VERSION):
+        for old in folder.glob("page_*.pdf"):
+            old.unlink(missing_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    version_file.write_text(LAYOUT_CACHE_VERSION, encoding="utf-8")
 
 
 def list_cached_pages(paper_folder: Path, target_lang: str) -> list[int]:
     folder = cache_dir(paper_folder, target_lang)
     if not folder.is_dir():
+        return []
+    version_file = folder / ".version"
+    if not version_file.is_file() or version_file.read_text(encoding="utf-8").strip() != LAYOUT_CACHE_VERSION:
         return []
     pages = []
     for item in folder.glob("page_*.pdf"):

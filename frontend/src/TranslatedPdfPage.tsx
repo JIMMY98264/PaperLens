@@ -10,6 +10,8 @@ import type { Annotation, HighlightRect, IdeaHighlight } from './types'
 
 type IndexedIdea = { item: IdeaHighlight; index: number }
 
+const quoteTranslationCache = new Map<string, string>()
+
 export default memo(function TranslatedPdfPage({
   paperId,
   page,
@@ -31,6 +33,7 @@ export default memo(function TranslatedPdfPage({
   openAnnotation,
   openIdea,
   saveArea,
+  translateQuote,
   onTranslate,
   openSettings,
 }: {
@@ -54,6 +57,7 @@ export default memo(function TranslatedPdfPage({
   openAnnotation: (id: string) => void
   openIdea: (index: number) => void
   saveArea: (page: number, rect: HighlightRect) => void
+  translateQuote?: (quote: string) => Promise<string>
   onTranslate: (force?: boolean) => void
   openSettings: () => void
 }) {
@@ -61,6 +65,7 @@ export default memo(function TranslatedPdfPage({
   const [source, setSource] = useState<PDFDocumentProxy | null>(null)
   const [renderError, setRenderError] = useState(false)
   const [renderTick, setRenderTick] = useState(0)
+  const [extraTransTick, setExtraTransTick] = useState(0)
   const [matchedIdeas, setMatchedIdeas] = useState<Array<{ index: number; rects: HighlightRect[] }>>([])
   const [matchedAnnotations, setMatchedAnnotations] = useState<Array<{ item: Annotation; rects: HighlightRect[] }>>([])
   const [preview, setPreview] = useState<HighlightRect | null>(null)
@@ -149,23 +154,44 @@ export default memo(function TranslatedPdfPage({
       setMatchedIdeas(nextIdeas)
 
       const nextAnns: Array<{ item: Annotation; rects: HighlightRect[] }> = []
+      const missingQuotes: string[] = []
       for (const item of annotations) {
         if (item.kind === 'area' && item.rects?.length) {
           nextAnns.push({ item, rects: item.rects })
           continue
         }
+        const cacheKey = targetLang + ':' + item.quote
+        const resolvedTrans = item.translation?.trim() || quoteTranslationCache.get(cacheKey) || ''
         const rects = matchTextInPdfLayer(
           layer,
           surfaceRect,
-          [item.quote, item.translation || ''],
+          [item.quote, resolvedTrans],
           item.rects?.[0]?.y,
         )
-        if (rects.length) nextAnns.push({ item, rects })
+        if (rects.length) {
+          nextAnns.push({ item, rects })
+        } else if (!resolvedTrans && item.quote.trim().length >= 8 && translateQuote && targetLang === 'zh') {
+          missingQuotes.push(item.quote)
+        }
       }
       setMatchedAnnotations(nextAnns)
+
+      if (missingQuotes.length && translateQuote) {
+        for (const q of missingQuotes) {
+          const cacheKey = targetLang + ':' + q
+          if (quoteTranslationCache.has(cacheKey)) continue
+          quoteTranslationCache.set(cacheKey, '')
+          void translateQuote(q).then(translated => {
+            if (translated.trim()) {
+              quoteTranslationCache.set(cacheKey, translated.trim())
+              setExtraTransTick(t => t + 1)
+            }
+          }).catch(() => {})
+        }
+      }
     })
     return () => cancelAnimationFrame(frame)
-  }, [ready, source, renderTick, ideas, annotations])
+  }, [ready, source, renderTick, extraTransTick, ideas, annotations, targetLang, translateQuote])
 
   function areaRect(x: number, y: number) {
     if (!start.current || !shell.current) return null

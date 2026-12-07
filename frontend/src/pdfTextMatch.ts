@@ -16,6 +16,10 @@ function bigrams(text: string): Set<string> {
   return out
 }
 
+function hasCjk(text: string): boolean {
+  return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(text)
+}
+
 function collectLayerText(layer: HTMLElement): { text: string; map: CharPos[] } {
   const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT)
   let text = ''
@@ -55,8 +59,46 @@ function rectsForCharSpan(
 }
 
 /**
- * Locate the exact normalized highlight rects for a quote/translation inside a
- * rendered PDF.js TextLayer so translated PDF highlights never drift onto blank space.
+ * Split text into sentences WITHOUT breaking on decimal numbers (4.1, 6.2) or abbreviations (et al., Fig.).
+ */
+function splitSentences(text: string): Array<{ start: number; end: number; text: string }> {
+  const out: Array<{ start: number; end: number; text: string }> = []
+  let sentStart = 0
+  const push = (rawEnd: number) => {
+    const segment = text.slice(sentStart, rawEnd)
+    const trimmed = segment.trim()
+    if (trimmed.length >= 4) {
+      const lead = segment.length - segment.trimStart().length
+      const s = sentStart + lead
+      out.push({ start: s, end: s + trimmed.length, text: trimmed })
+    }
+    sentStart = rawEnd
+  }
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '\n' || ch === '。' || ch === '！' || ch === '？') {
+      push(i + 1)
+      continue
+    }
+    if (ch === '.' || ch === '!' || ch === '?') {
+      const prev = i > 0 ? text[i - 1] : ''
+      const next = i + 1 < text.length ? text[i + 1] : ''
+      // Do NOT split decimal numbers like 4.1 or 6.2
+      if (ch === '.' && /\d/.test(prev) && /\d/.test(next)) continue
+      // Only split ASCII punctuation if followed by whitespace or end of string
+      if (next && !/\s/.test(next)) continue
+      const tail = text.slice(Math.max(0, i - 6), i + 1).toLowerCase()
+      if (/(?:\bal\.|\bfig\.|\beq\.|\bsec\.|\bno\.|\bvs\.|\be\.g\.|\bi\.e\.)$/.test(tail)) continue
+      push(i + 1)
+    }
+  }
+  if (sentStart < text.length) push(text.length)
+  return out
+}
+
+/**
+ * Locate exact normalized highlight rects for a quote/translation inside a rendered PDF.js TextLayer.
  */
 export function matchTextInPdfLayer(
   layer: HTMLElement,
@@ -70,7 +112,6 @@ export function matchTextInPdfLayer(
   const { text, map } = collectLayerText(layer)
   if (!text.trim()) return []
 
-  // Build compacted alphanumeric/CJK string with index map back to raw text offsets.
   const compactChars: string[] = []
   const compactToRaw: number[] = []
   for (let i = 0; i < text.length; i++) {
@@ -82,7 +123,7 @@ export function matchTextInPdfLayer(
   }
   const compactHaystack = compactChars.join('')
 
-  // Pass 1: Direct normalized substring match (exact hit for annotations made on this side or identical translations)
+  // Pass 1: Direct normalized substring match (exact hit for annotations created on this side or identical translations)
   for (const needle of validNeedles) {
     const compactNeedle = needle.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
     if (compactNeedle.length < 4) continue
@@ -95,28 +136,21 @@ export function matchTextInPdfLayer(
     }
   }
 
-  // Pass 2: Sentence-level bigram overlap matching (handles slight translation wording differences accurately)
-  const sentences: Array<{ start: number; end: number; text: string }> = []
-  const boundaryRe = /[^。！？.!?\n]+[。！？.!?]?/g
-  for (const m of text.matchAll(boundaryRe)) {
-    const raw = m[0]
-    const trimmed = raw.trim()
-    if (trimmed.length < 6 || m.index === undefined) continue
-    const leadSpaces = raw.length - raw.trimStart().length
-    const start = m.index + leadSpaces
-    const end = start + trimmed.length
-    sentences.push({ start, end, text: trimmed })
-  }
+  // Pass 2: Same-script sentence bigram overlap matching (e.g., Chinese translation vs Chinese PDF)
+  const layerIsCjk = hasCjk(text)
+  const sameScriptNeedles = validNeedles.filter(n => (layerIsCjk ? hasCjk(n) : !hasCjk(n)))
+  if (!sameScriptNeedles.length) return []
+
+  const sentences = splitSentences(text)
   if (!sentences.length) return []
 
-  // Build 1-sentence and 2-sentence candidate windows
   const windows: Array<{ start: number; end: number; text: string }> = [...sentences]
   for (let i = 0; i < sentences.length - 1; i++) {
-    if (sentences[i + 1].start - sentences[i].end <= 6) {
+    if (sentences[i + 1].start - sentences[i].end <= 8) {
       windows.push({
         start: sentences[i].start,
         end: sentences[i + 1].end,
-        text: sentences[i].text + sentences[i + 1].text,
+        text: sentences[i].text + ' ' + sentences[i + 1].text,
       })
     }
   }
@@ -124,7 +158,7 @@ export function matchTextInPdfLayer(
   let bestScore = 0
   let bestWindow: { start: number; end: number } | null = null
 
-  for (const needle of validNeedles) {
+  for (const needle of sameScriptNeedles) {
     const needleGrams = bigrams(needle)
     if (needleGrams.size < 3) continue
     for (const win of windows) {
@@ -138,7 +172,7 @@ export function matchTextInPdfLayer(
       const precision = shared / winGrams.size
       const f1 = recall + precision > 0 ? (2 * recall * precision) / (recall + precision) : 0
       let score = f1
-      if (approxY !== undefined && score >= 0.22) {
+      if (approxY !== undefined && score >= 0.24) {
         const probe = rectsForCharSpan(layer, surfaceRect, map, win.start, Math.min(win.end, win.start + 6))
         if (probe.length) {
           const dist = Math.abs(probe[0].y - approxY)
@@ -152,7 +186,7 @@ export function matchTextInPdfLayer(
     }
   }
 
-  if (bestWindow && bestScore >= 0.26) {
+  if (bestWindow && bestScore >= 0.28) {
     return rectsForCharSpan(layer, surfaceRect, map, bestWindow.start, bestWindow.end)
   }
   return []
