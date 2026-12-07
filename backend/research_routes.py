@@ -56,12 +56,44 @@ async def paper_summary(paper_id: str, request: research.GenerationRequest | Non
                     return research.locate_ideas(paper, PAPERS / paper_id / "original.pdf", proposals)
 
             summary = summary.model_copy(update={"idea_highlights": await run_in_threadpool(locate)})
+        if not summary.reviewer_walkthrough and cached and cached.reviewer_walkthrough:
+            summary = summary.model_copy(update={"reviewer_walkthrough": cached.reviewer_walkthrough})
         if summary != cached:
             with LOCK:
                 current = read(paper_id)
                 current.ai_summary = summary
                 atomic_text(PAPERS / paper_id / "paper.json", current.model_dump_json(indent=2))
         return SummaryResult(**summary.model_dump(), available=summary.source == "llm", **issue)
+
+
+@router.post("/{paper_id}/walkthrough")
+async def paper_walkthrough(paper_id: str, request: research.GenerationRequest | None = None):
+    from .main import LOCK, PAPERS, atomic_text, read
+
+    request = request or research.GenerationRequest()
+    async with requests[hash((paper_id, "walkthrough")) % len(requests)]:
+        paper = read(paper_id)
+        cached = paper.ai_summary
+        issue = {}
+        existing = cached.reviewer_walkthrough if cached else ""
+        if existing and not request.force:
+            return {"walkthrough": existing, "source": "llm", "available": True}
+        try:
+            if not research.provider_settings(request.settings)[0]:
+                raise research.ProviderError("missing_api_key", "Configure an API key in AI Settings.")
+            walkthrough = await research.generate_reviewer_walkthrough(paper, request.settings)
+            source = "llm"
+        except research.ProviderError as exc:
+            issue = exc.details()
+            walkthrough = existing or research.offline_reviewer_walkthrough(paper)
+            source = "llm" if existing else "offline"
+        if source == "llm" and walkthrough != existing:
+            with LOCK:
+                current = read(paper_id)
+                base = current.ai_summary or research.offline_summary(current)
+                current.ai_summary = base.model_copy(update={"reviewer_walkthrough": walkthrough})
+                atomic_text(PAPERS / paper_id / "paper.json", current.model_dump_json(indent=2))
+        return {"walkthrough": walkthrough, "source": source, "available": source == "llm", **issue}
 
 
 @router.post("/{paper_id}/mindmap/bilingual")

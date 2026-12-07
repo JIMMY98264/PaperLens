@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ChevronDown, RefreshCw, Settings, Sparkles } from 'lucide-react'
+import { BookOpenText, ChevronDown, RefreshCw, Settings, Sparkles } from 'lucide-react'
 import type { Copy } from './i18n'
 import type { PaperSummary } from './types'
 
 export type SummaryState = {
   data?: PaperSummary | null; pending: boolean; issue?: string; needsSettings: boolean; staticMode: boolean
-  regenerate: () => void; configure: () => void
+  regenerate: () => void; configure: () => void; openWalkthrough?: () => void
 }
 
 export function summaryMarkdown(data: PaperSummary | null | undefined, copy: Copy) {
@@ -27,6 +27,10 @@ export default function SummaryCard({ copy, state }: { copy: Copy; state: Summar
       <h2><Sparkles size={14} />{heading}</h2>
       {collapsed && data?.tldr && <p className="summary-preview">{data.tldr}</p>}
       <div className="summary-controls" onClick={e => e.stopPropagation()}>
+        {state.openWalkthrough && <button type="button" className="filter-pill summary-walkthrough-btn"
+          title={copy.walkthroughTitle} onClick={state.openWalkthrough}>
+          <BookOpenText size={12} />{copy.openWalkthrough}
+        </button>}
         {!state.staticMode && !state.needsSettings && <button type="button" className="icon-button mini-icon"
           title={hasContent ? copy.summaryRegenerate : copy.summaryGenerate}
           aria-label={hasContent ? copy.summaryRegenerate : copy.summaryGenerate}

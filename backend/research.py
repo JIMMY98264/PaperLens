@@ -161,26 +161,50 @@ def offline_summary(paper: PaperDocument) -> PaperSummary:
     )
 
 
-async def generate_summary(paper: PaperDocument, settings: LLMSettings) -> tuple[PaperSummary, list[Any]]:
+REVIEWER_WALKTHROUGH_PROMPT = """请以审稿人的视角给我讲解这篇 Paper，重点回答以下问题：
+1. Research Problem：这篇论文提出并试图解决的研究问题是什么？请调研并补充必要的研究背景。为什么这个问题重要？解决这个问题能够带来哪些具体价值？
+2. Prior Work：这个问题之前是否已经被解决？已有研究采用了哪些方法？为什么这些方法仍然存在不足？
+3. Core Intuition：这篇论文提出的方法，其核心 Intuition 是什么？请用易懂、清晰、简洁（concise）的语言，解释这篇论文 Core Idea 的本质。
+4. Method：这篇论文的具体方法是什么？请结合一个真实、具体的例子，完整讲解从输入（Input）、中间处理（Processing）到输出（Output）的整个 Pipeline。
+
+补充要求：
+- 讲解风格：参考 Andrej Karpathy 和 Kaiming He 的技术讲解风格，语言自然，有真人研究者讲解的语感。
+- 信息密度：使用具体、详细且准确的 Claim，确保每句话都有实际信息量，避免空泛表述和泛泛而谈。
+- 语言表达：使用流畅、连贯的文本，避免滥用破折号、引号等标点，保持内容简洁、清晰、易读。
+- 逻辑表达：遵循自然的研究者思考逻辑，避免频繁使用“不是……而是……”等低信息量的 AI 式表达。
+- 事实严谨性：严格区分四类信息：论文原文明确声称的内容、相关文献中的已有结论、基于证据的合理推断，以及仍然不确定的猜测。不要将推断或猜测表述为已证实的事实。
+- 数学公式：使用标准 LaTeX 格式（行内 `$...$`，独立公式 `$$...$$`）。每当出现公式时，都要清楚解释其中每一个字母、上标、下标及其他数学符号的具体含义，并说明公式表达的数学直觉，避免只罗列公式而不解释。
+- 对话内可视化（Visualization）：在讲解抽象概念、核心 Intuition 和具体 Method 时，自然穿插 2 至 3 个原生矢量可视化图形（使用 Markdown 的 ```svg 代码块输出完整的 `<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">...</svg>`），例如带坐标轴的曲线图/对比图/分布图、几何直觉示意图或带具体数据张量流动的算法 Pipeline 流程图。不要用纯文字排版或 ASCII 图代替真正的 Visualization。SVG 需使用清晰的配色（如 `#7c6af7`、`#2dd4bf`、`#f59e0b`、`#64748b`）和带背景填充的标签框，使明暗主题下都清晰可读，并将可视化自然穿插在对应章节的讲解中，结合图形解释关键机制，而不是集中堆在一起。
+
+请直接输出结构清晰的中文 Markdown 精讲正文（使用 `## 1. Research Problem`、`## 2. Prior Work`、`## 3. Core Intuition`、`## 4. Method` 作为主标题），不要包裹在 JSON 或外层代码块中。"""
+
+
+def _paper_excerpts(paper: PaperDocument, budget: int = 14000) -> list[dict[str, Any]]:
     abstract = re.compile(r"^(abstract|摘要)(?:[:：.])?$", re.I)
     sections = sorted(paper.sections, key=lambda section: not bool(abstract.match(section.title.strip())))
     excerpts = []
-    remaining = 14000
+    remaining = budget
     for section in sections:
         if remaining <= 0:
             break
         if re.search(r"^(references|acknowledg|参考文献|致谢)", section.title, re.I):
             continue
-        limit = 2500 if abstract.match(section.title.strip()) else 1100
+        limit = 2600 if abstract.match(section.title.strip()) else 1400
         excerpt = "\n".join(p.text.strip() for p in section.paragraphs if p.text.strip())[:min(limit, remaining)]
         if excerpt:
             excerpts.append({"section": section.title[:200], "page": section.page, "excerpt": excerpt})
             remaining -= len(excerpt)
+    return excerpts
+
+
+async def generate_summary(paper: PaperDocument, settings: LLMSettings) -> tuple[PaperSummary, list[Any]]:
+    excerpts = _paper_excerpts(paper, budget=14000)
     answer = parse_json(await complete(settings,
-        "Write a concise executive reading guide in clear academic Simplified Chinese using only the paper excerpts. "
+        "Write a concise, high-information-density executive reading guide in clear academic Simplified Chinese from a top-venue reviewer's perspective, using only the paper excerpts. "
+        "Write naturally like a senior researcher (Andrej Karpathy / Kaiming He style): concrete claims, fluent prose, no empty filler, no overuse of dashes or '不是……而是……' clichés, and strictly distinguish explicit paper claims from inferences. "
         "Return exactly one JSON object with tldr (1–2 sentences on the contribution and problem solved), "
-        "background (1–2 sentences on the research background and bottleneck), method_points (2–4 concise Chinese strings "
-        "explaining core method or innovations), results (1–2 sentences with the reported quantitative results when available), "
+        "background (1–2 sentences on the research background and bottleneck of prior work), method_points (2–4 concise Chinese strings "
+        "explaining core intuition, method mechanism, or innovations), results (1–2 sentences with the reported quantitative results when available), "
         "and idea_quotes (up to 5 objects, each with quote, page, translation, and reason). Copy each quote as an "
         "exact original-language substring of one excerpt, preferably one sentence or clause each, to locate the main "
         "contributions and findings. For each idea_quotes item, set translation to a fluent academic Simplified Chinese "
@@ -200,6 +224,41 @@ async def generate_summary(paper: PaperDocument, settings: LLMSettings) -> tuple
                         results=results.strip()[:420], source="llm")
     ideas = answer.get("idea_quotes")
     return summary, ideas[:5] if isinstance(ideas, list) else []
+
+
+def offline_reviewer_walkthrough(paper: PaperDocument) -> str:
+    summary = offline_summary(paper)
+    methods = "\n".join(f"- {item}" for item in summary.method_points) or "- 当前离线模式仅提取到基础结构，配置 LLM API 后可生成带公式拆解与矢量图示的完整审稿人精讲。"
+    return (
+        "## 1. Research Problem\n\n"
+        f"{summary.tldr or '当前处于离线抽取模式，请配置 AI API Key 以生成审稿人视角的深度精讲。'}\n\n"
+        "## 2. Prior Work\n\n"
+        f"{summary.background or '离线模式暂未抽取到完整的相关工作对比，点击上方“重新生成”即可调用模型补全。'}\n\n"
+        "## 3. Core Intuition & 4. Method\n\n"
+        f"{methods}\n\n"
+        + (f"**关键实验摘录**：{summary.results}\n" if summary.results else "")
+    )
+
+
+async def generate_reviewer_walkthrough(paper: PaperDocument, settings: LLMSettings) -> str:
+    excerpts = _paper_excerpts(paper, budget=22000)
+    anchors = [
+        {"label": anchor.label, "type": anchor.type, "page": anchor.page,
+         "caption": anchor.caption[:240], "latex": (anchor.latex or "")[:240]}
+        for anchor in list(paper.anchors.values())[:18]
+    ]
+    payload = {"title": paper.title, "anchors": anchors, "excerpts": excerpts}
+    text = await complete(
+        settings,
+        REVIEWER_WALKTHROUGH_PROMPT,
+        json.dumps(payload, ensure_ascii=False),
+        max_tokens=4096,
+        timeout=120,
+    )
+    cleaned = text.strip()
+    if len(cleaned) < 80 or not re.search(r"[\u3400-\u9fff]", cleaned):
+        raise ProviderError("invalid_response", "The provider did not return a valid reviewer walkthrough.")
+    return cleaned[:24000]
 
 
 def locate_ideas(paper: PaperDocument, path: Path, proposed: Iterable[Any] = ()) -> list[IdeaHighlight]:

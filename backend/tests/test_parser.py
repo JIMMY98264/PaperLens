@@ -1062,3 +1062,46 @@ def test_vault_folders_and_directed_paper_graph(tmp_path, monkeypatch):
         graph2 = client.get("/api/papers/graph").json()
         edges2 = {(e["source"], e["target"]): e for e in graph2["edges"]}
         assert edges2[(p2.paper_id, p1.paper_id)]["kind"] == "citation"
+
+
+def test_reviewer_walkthrough_generation_and_cache(tmp_path, monkeypatch):
+    from backend import main, research
+
+    monkeypatch.setattr(main, "DATA", tmp_path)
+    monkeypatch.setattr(main, "PAPERS", tmp_path / "papers")
+    main.PAPERS.mkdir()
+
+    captured_prompts = []
+
+    async def fake_complete(settings, instructions, source, *, max_tokens=None, timeout=None):
+        captured_prompts.append((instructions, max_tokens, timeout))
+        return (
+            "## 1. Research Problem\n\n论文原文声称需要解决长文档跨页查阅图表导致的注意力中断问题。\n\n"
+            "## 2. Prior Work\n\n传统 PDF 阅读器缺少结构化锚点。\n\n"
+            "## 3. Core Intuition\n\n核心直觉是把图表引用绑定到固定侧栏。\n\n"
+            "```svg\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">"
+            "<rect x=\"10\" y=\"20\" width=\"100\" height=\"40\" fill=\"#7c6af7\"/></svg>\n```\n\n"
+            "## 4. Method\n\n以 $x_i$ 表示第 $i$ 个段落，通过公式 $$s = \\sum_i w_i x_i$$ 完成评分。"
+        )
+
+    monkeypatch.setattr(research, "complete", fake_complete)
+    with TestClient(main.app) as client:
+        # Offline fallback when no API key is configured
+        offline = client.post("/api/papers/paperlens-demo/walkthrough", json={}).json()
+        assert offline["source"] == "offline" and "Research Problem" in offline["walkthrough"]
+
+        # LLM generation uses the reviewer walkthrough prompt and caches into ai_summary.reviewer_walkthrough
+        res = client.post("/api/papers/paperlens-demo/walkthrough", json={"settings": {"api_key": "sk-test"}})
+        assert res.status_code == 200, res.text
+        data = res.json()
+        assert data["available"] and data["source"] == "llm"
+        assert "```svg" in data["walkthrough"] and "Research Problem" in data["walkthrough"]
+        assert len(captured_prompts) == 1
+        assert "Andrej Karpathy" in captured_prompts[0][0] and "Kaiming He" in captured_prompts[0][0]
+        assert captured_prompts[0][1] == 4096 and captured_prompts[0][2] == 120
+
+        # Second call hits disk cache without re-invoking LLM
+        res2 = client.post("/api/papers/paperlens-demo/walkthrough", json={"settings": {"api_key": "sk-test"}}).json()
+        assert res2["walkthrough"] == data["walkthrough"] and len(captured_prompts) == 1
+        stored = client.get("/api/papers/paperlens-demo").json()
+        assert stored["ai_summary"]["reviewer_walkthrough"] == data["walkthrough"]

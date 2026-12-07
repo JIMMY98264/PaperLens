@@ -109,6 +109,7 @@ class PaperSummary(BaseModel):
     results: str = ""
     source: Literal["llm", "offline"] = "offline"
     idea_highlights: list[IdeaHighlight] | None = None
+    reviewer_walkthrough: str = ""
 
 
 class PaperLink(BaseModel):

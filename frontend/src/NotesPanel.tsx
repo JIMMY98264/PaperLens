@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BookmarkPlus, Check, Download, FileText, Languages, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { BookmarkPlus, BookOpenText, Check, Download, FilePlus2, FileText, Languages, Pencil, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import AnnotationComposer from './AnnotationComposer'
+import WalkthroughView from './WalkthroughView'
 import { annotationLabels, colors, newAnnotation, tags } from './annotation'
 import type { Copy } from './i18n'
 import type { Annotation, AnnotationColor, AnnotationDraft, AnnotationTag, IdeaHighlight } from './types'
 
 const Markdown = lazy(() => import('react-markdown'))
 
-export type NotesMode = 'cards' | 'free'
+export type NotesMode = 'cards' | 'walkthrough' | 'free'
 
 export function ExportActions({ copy, pdfDisabled, busy, download, compact = false }: {
   copy: Copy; pdfDisabled: string; busy: boolean; download: (format: 'pdf' | 'markdown') => void; compact?: boolean
@@ -27,7 +28,8 @@ export function ExportActions({ copy, pdfDisabled, busy, download, compact = fal
 
 export default function NotesPanel({ copy, annotations, ideas = [], pageCount, currentPage, pageLabel, focus, focusIdea, mode, setMode,
   quickDraft, closeDraft, saveAnnotation, translateDraft, translateCard, translateIdea, saveIdeaAsAnnotation, deleteCard, jump, jumpIdea,
-  notes, setNotes, saveNotes, dirty, saving, pdfDisabled, download }: {
+  notes, setNotes, saveNotes, dirty, saving, pdfDisabled, download,
+  walkthrough = '', walkthroughPending = false, walkthroughIssue = '', generateWalkthrough, appendWalkthroughToNotes }: {
   copy: Copy; annotations: Annotation[]; ideas?: IdeaHighlight[]; pageCount: number; currentPage: number; pageLabel: (page: number) => string
   focus: { id: string } | null; focusIdea?: { index: number; seq: number } | null; mode: NotesMode; setMode: (mode: NotesMode) => void
   quickDraft: AnnotationDraft | null; closeDraft: () => void
@@ -38,6 +40,9 @@ export default function NotesPanel({ copy, annotations, ideas = [], pageCount, c
   deleteCard: (id: string) => Promise<void>; jump: (annotation: Annotation) => void; jumpIdea?: (index: number) => void
   notes: string; setNotes: (notes: string) => void; saveNotes: () => void; dirty: boolean; saving: boolean
   pdfDisabled: string; download: (format: 'pdf' | 'markdown') => void
+  walkthrough?: string; walkthroughPending?: boolean; walkthroughIssue?: string
+  generateWalkthrough?: (force: boolean) => void
+  appendWalkthroughToNotes?: () => void
 }) {
   const [tag, setTag] = useState<AnnotationTag | 'all' | 'idea'>('all')
   const [color, setColor] = useState<AnnotationColor | 'all'>('all')
@@ -103,11 +108,33 @@ export default function NotesPanel({ copy, annotations, ideas = [], pageCount, c
         <button className={mode === 'cards' ? 'active' : ''} aria-pressed={mode === 'cards'} onClick={() => setMode('cards')}>
           {copy.annotationCards} ({annotations.length + ideas.length})
         </button>
+        <button className={mode === 'walkthrough' ? 'active' : ''} aria-pressed={mode === 'walkthrough'} onClick={() => setMode('walkthrough')}>
+          <BookOpenText size={12} />{copy.walkthroughTab}{walkthrough ? ' •' : ''}
+        </button>
         <button className={mode === 'free' ? 'active' : ''} aria-pressed={mode === 'free'} onClick={() => setMode('free')}>
           {copy.freeNotes}{dirty ? ' •' : ''}
         </button>
       </div>
-      {mode === 'cards' ? <>
+      {mode === 'walkthrough' ? <div className="walkthrough-pane">
+        <div className="walkthrough-toolbar">
+          <span className="walkthrough-badge"><Sparkles size={12} />{copy.walkthroughTitle}</span>
+          <div className="walkthrough-actions">
+            {generateWalkthrough && <button type="button" className="button small" disabled={walkthroughPending}
+              onClick={() => generateWalkthrough(!!walkthrough)}>
+              <RefreshCw size={12} className={walkthroughPending ? 'spin' : ''} />
+              {walkthrough ? copy.walkthroughRegenerate : copy.walkthroughGenerate}
+            </button>}
+            {walkthrough && appendWalkthroughToNotes && <button type="button" className="filter-pill"
+              onClick={appendWalkthroughToNotes}>
+              <FilePlus2 size={12} />{copy.walkthroughAppendToNotes}
+            </button>}
+          </div>
+        </div>
+        {walkthroughPending && <p className="summary-status" role="status">{copy.walkthroughLoading}</p>}
+        {walkthroughIssue && <p className="annotation-error" role="alert">{walkthroughIssue}</p>}
+        {walkthrough ? <WalkthroughView content={walkthrough} />
+          : !walkthroughPending && <p className="annotation-empty">{copy.walkthroughEmpty}</p>}
+      </div> : mode === 'cards' ? <>
         <div className="notes-filters">
           <div className="annotation-tag-filters" role="group" aria-label={copy.annotationTag}>
             <button type="button" className={'filter-pill' + (tag === 'all' ? ' active' : '')}

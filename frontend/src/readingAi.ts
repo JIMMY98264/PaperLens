@@ -6,6 +6,7 @@ import type { LLMSettings, Paper, PaperSummary } from './types'
 
 type Job = { pending: boolean; issue?: ProviderIssue }
 type SummaryResult = PaperSummary & ProviderIssue & { available: boolean }
+type WalkthroughResult = ProviderIssue & { walkthrough: string; source: 'llm' | 'offline'; available: boolean }
 type MapResult = ProviderIssue & { translations: Record<string, string>; complete: boolean }
 
 export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPaper: Dispatch<SetStateAction<Paper | null>>) {
@@ -14,6 +15,7 @@ export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPape
   const [jobs, setJobs] = useState<Record<string, Job>>({})
   const running = useRef(new Set<string>())
   const summaries = useRef(new Set<string>())
+  const walkthroughs = useRef(new Set<string>())
   const maps = useRef(new Map<string, string>())
   const available = !staticDemo && (!!settings.api_key.trim() || serverKey)
 
@@ -29,9 +31,11 @@ export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPape
   const resetAttempts = useCallback((id?: string) => {
     if (id) {
       summaries.current.delete(id)
+      walkthroughs.current.delete(id)
       maps.current.delete(id)
     } else {
       summaries.current.clear()
+      walkthroughs.current.clear()
       maps.current.clear()
     }
   }, [])
@@ -48,9 +52,49 @@ export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPape
     try {
       const result = await api<SummaryResult>('/' + key, jsonPost({ settings, force }))
       issue = result.reason ? result : undefined
-      const { tldr, background, method_points, results, source, idea_highlights } = result
+      const { tldr, background, method_points, results, source, idea_highlights, reviewer_walkthrough } = result
       setPaper(existing => existing?.paper_id === id
-        ? { ...existing, ai_summary: { tldr, background, method_points, results, source, idea_highlights } } : existing)
+        ? {
+            ...existing,
+            ai_summary: {
+              tldr, background, method_points, results, source, idea_highlights,
+              reviewer_walkthrough: reviewer_walkthrough || existing.ai_summary?.reviewer_walkthrough || '',
+            },
+          } : existing)
+    } catch {
+      issue = { reason: 'connection' }
+    } finally {
+      running.current.delete(key)
+      setJobs(previous => ({ ...previous, [key]: { pending: false, issue } }))
+    }
+  }, [settings, setPaper])
+
+  const generateWalkthrough = useCallback(async (current: Paper, force = false) => {
+    if (staticDemo) return
+    const id = current.paper_id
+    const key = id + '/walkthrough'
+    if (running.current.has(key)) return
+    running.current.add(key)
+    walkthroughs.current.add(id)
+    setJobs(previous => ({ ...previous, [key]: { pending: true } }))
+    let issue: ProviderIssue | undefined
+    try {
+      const result = await api<WalkthroughResult>('/' + key, jsonPost({ settings, force }))
+      issue = result.reason ? result : undefined
+      if (result.walkthrough) {
+        setPaper(existing => existing?.paper_id === id ? {
+          ...existing,
+          ai_summary: {
+            tldr: existing.ai_summary?.tldr || '',
+            background: existing.ai_summary?.background || '',
+            method_points: existing.ai_summary?.method_points || [],
+            results: existing.ai_summary?.results || '',
+            source: existing.ai_summary?.source || result.source,
+            idea_highlights: existing.ai_summary?.idea_highlights,
+            reviewer_walkthrough: result.walkthrough,
+          },
+        } : existing)
+      }
     } catch {
       issue = { reason: 'connection' }
     } finally {
@@ -83,6 +127,7 @@ export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPape
 
   const id = paper?.paper_id
   const summaryJob = id ? jobs[id + '/summary'] : undefined
+  const walkthroughJob = id ? jobs[id + '/walkthrough'] : undefined
   const mapJob = id ? jobs[id + '/mindmap/bilingual'] : undefined
 
   useEffect(() => {
@@ -95,9 +140,13 @@ export function useReadingAi(paper: Paper | null, settings: LLMSettings, setPape
       || missingIdeaTranslation
       || (checked && (paper.ai_summary?.idea_highlights == null || staleIdeas))
     if (needsSummary && !summaries.current.has(id)) void summarize(paper, missingIdeaTranslation)
+    if (available && paper.ai_summary?.source === 'llm' && !paper.ai_summary?.reviewer_walkthrough
+      && !walkthroughs.current.has(id) && !summaryJob?.pending) {
+      void generateWalkthrough(paper, false)
+    }
     if (available && !paper.mindmap_zh_complete && paper.mindmap_markdown
       && maps.current.get(id) !== paper.mindmap_markdown) void translateMap(paper)
-  }, [paper, id, available, checked, summarize, translateMap, summaryJob?.pending, mapJob?.pending])
+  }, [paper, id, available, checked, summarize, generateWalkthrough, translateMap, summaryJob?.pending, walkthroughJob?.pending, mapJob?.pending])
 
-  return { available, summaryJob, mapJob, summarize, resetAttempts }
+  return { available, summaryJob, walkthroughJob, mapJob, summarize, generateWalkthrough, resetAttempts }
 }

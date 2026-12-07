@@ -45,6 +45,7 @@ export type IdeaHighlight = { page: number; quote: string; rects: HighlightRect[
 export type PaperSummary = {
   tldr: string; background: string; method_points: string[]; results: string
   source: 'llm' | 'offline'; idea_highlights?: IdeaHighlight[] | null
+  reviewer_walkthrough?: string
 }
 export type AnnotationDraft = AnnotationFields & {
   page: number; section_id: string; paragraph_id: string; rects?: HighlightRect[]; kind?: 'text' | 'area'

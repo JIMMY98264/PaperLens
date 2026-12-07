@@ -916,6 +916,15 @@ export default function App() {
               ? providerMessage(copy, readingAi.summaryJob.issue) : undefined,
             needsSettings: !readingAi.available, staticMode: staticDemo,
             regenerate: () => void readingAi.summarize(paper, true), configure: openSettings,
+            openWalkthrough: () => {
+              setRightCollapsed(false)
+              setRight('notes')
+              setNotesMode('walkthrough')
+              setMobilePane('inspector')
+              if (!paper.ai_summary?.reviewer_walkthrough && !staticDemo) {
+                void readingAi.generateWalkthrough(paper, false)
+              }
+            },
           }}
           toggleBilingual={() => {
             if (!bilingual) attemptedTranslation.current.clear()
@@ -997,7 +1006,21 @@ export default function App() {
               translateIdea={translateIdea} saveIdeaAsAnnotation={saveIdeaAsAnnotation} deleteCard={deleteCard}
               jump={jumpAnnotation} jumpIdea={jumpIdea} notes={draft} setNotes={notes => setDrafts(existing => ({ ...existing, [paper.paper_id]: notes }))}
               saveNotes={() => void saveNotes(paper, draft)} dirty={dirty} saving={saving || exporting}
-              pdfDisabled={pdfDisabled} download={format => void download(format)} />}
+              pdfDisabled={pdfDisabled} download={format => void download(format)}
+              walkthrough={paper.ai_summary?.reviewer_walkthrough || ''}
+              walkthroughPending={!!readingAi.walkthroughJob?.pending}
+              walkthroughIssue={readingAi.walkthroughJob?.issue && readingAi.walkthroughJob.issue.reason !== 'missing_api_key'
+                ? providerMessage(copy, readingAi.walkthroughJob.issue) : ''}
+              generateWalkthrough={staticDemo ? undefined : force => void readingAi.generateWalkthrough(paper, force)}
+              appendWalkthroughToNotes={() => {
+                const content = paper.ai_summary?.reviewer_walkthrough?.trim()
+                if (!content) return
+                const next = draft.trim() ? draft.trimEnd() + '\n\n---\n\n' + content : content
+                setDrafts(existing => ({ ...existing, [paper.paper_id]: next }))
+                void saveNotes(paper, next)
+                setNotesMode('free')
+                showNotice(copy.walkthroughAppended)
+              }} />}
           </div>
           <div className="pane-footer coverage">
             <span className="status-dot" />{stats!.figures} {copy.figs} · {stats!.tables} {copy.tables} · {stats!.equations} {copy.eqs}

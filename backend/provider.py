@@ -21,7 +21,7 @@ def provider_settings(settings: LLMSettings):
     return key, url, model
 
 
-async def complete(settings: LLMSettings, instructions: str, source: str, *, max_tokens: int | None = None) -> str:
+async def complete(settings: LLMSettings, instructions: str, source: str, *, max_tokens: int | None = None, timeout: float | None = None) -> str:
     key, url, model = provider_settings(settings)
     if not key:
         raise ProviderError("missing_api_key", "Configure an API key in AI Settings.")
@@ -31,7 +31,8 @@ async def complete(settings: LLMSettings, instructions: str, source: str, *, max
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
     try:
-        async with httpx.AsyncClient(timeout=12 if max_tokens == 1 else 45) as client:
+        effective_timeout = timeout if timeout is not None else (12 if max_tokens == 1 else 45)
+        async with httpx.AsyncClient(timeout=effective_timeout) as client:
             response = await client.post(url, headers={"Authorization": f"Bearer {key}"}, json=payload)
     except httpx.TimeoutException as exc:
         raise ProviderError("timeout", "Connection timeout.") from exc
