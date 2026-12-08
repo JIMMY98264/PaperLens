@@ -1,0 +1,112 @@
+{
+  "project_name": "Bifolio",
+  "source_zip": "Bifolio-main.zip (user uploaded)",
+  "test_pdf": "测试版论文.pdf (user uploaded)",
+  "test_environment": "Linux container; Python runtime used for backend tests; Node v22.16.0/npm 10.9.2 for frontend build attempt",
+  "test_date": "2026-12-08",
+  "pdf": {
+    "pages": 15,
+    "bytes": 2215244,
+    "text_characters": 39498,
+    "metadata_creator": "LaTeX with hyperref",
+    "metadata_producer": "pdfTeX-1.40.25",
+    "extractable_text": true
+  },
+  "backend_tests": {
+    "command": "python -m pytest -q",
+    "passed": 22,
+    "failed": 0,
+    "duration_seconds": 16.37
+  },
+  "actual_pdf_upload": {
+    "http_status": 200,
+    "duration_ms": 3329.89,
+    "title": "Attention Is All You Need",
+    "page_count": 15,
+    "sections": 22,
+    "anchors": 12,
+    "figures_detected": 5,
+    "tables_detected": 4,
+    "equations_detected": 3,
+    "reference_mentions": 14,
+    "linked_mentions": 14,
+    "link_coverage_pct": 100.0
+  },
+  "parse_pdf_repeated_ms": [
+    3579.24,
+    3261.18,
+    3261.18
+  ],
+  "bm25_like_retrieval_ms": {
+    "queries": [
+      "attention",
+      "transformer architecture",
+      "machine translation",
+      "positional encoding",
+      "multi-head attention",
+      "training data",
+      "BLEU score",
+      "self-attention",
+      "limitations",
+      "constituency parsing"
+    ],
+    "times": [
+      3.789,
+      4.494,
+      4.478,
+      4.294,
+      3.327,
+      3.071,
+      3.026,
+      3.173,
+      2.967,
+      3.357
+    ],
+    "mean": 3.598,
+    "median": 3.342,
+    "nonempty_hits": 9,
+    "limit": 5
+  },
+  "offline_mindmap": {
+    "http_status": 200,
+    "duration_ms": 7.46,
+    "source": "offline"
+  },
+  "page_render": {
+    "page": 3,
+    "http_status": 200,
+    "content_type": "image/png",
+    "bytes": 274974
+  },
+  "annotation": {
+    "http_status": 201,
+    "test": "created text annotation on page 4; quote 'Scaled Dot-Product Attention'",
+    "pdf_export_status": 200,
+    "pdf_export_content_type": "application/pdf",
+    "pdf_export_bytes": 3592319
+  },
+  "markdown_export": {
+    "http_status": 200,
+    "content_type": "text/markdown",
+    "bytes": 7880
+  },
+  "offline_qa": {
+    "http_status": 200,
+    "answer": null,
+    "evidence_count": 3,
+    "interpretation": "without configured LLM key, returned source evidence instead of generated answer"
+  },
+  "frontend_build": {
+    "node": "v22.16.0",
+    "npm": "10.9.2",
+    "install": "npm ci timed out twice in this environment",
+    "build": "failed: TS2688 Cannot find type definition file for vite/client",
+    "interpretation": "dependency installation incomplete; not evidence of a source-code TypeScript defect"
+  },
+  "not_tested": [
+    "live translated PDF generation (requires configured translation model/API)",
+    "visual GUI interaction on user's Mac",
+    "manual visual quality scoring of all figure/table/equation crops",
+    "third-party competitor live runs on same machine and PDF"
+  ]
+}
