@@ -25,11 +25,90 @@ LANG_FONT_FAMILY: dict[str, str] = {
     "ko": '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif',
 }
 
+# Concrete CJK font files (regular, bold) used to embed real bold glyphs. A CSS
+# `font-weight: 700` alone does not embolden CJK text in PyMuPDF's HTML engine:
+# Chinese glyphs fall back to a single "Droid Sans Fallback" face with no bold
+# variant, so translated headings silently render at regular weight. Embedding
+# the actual Bold font file through @font-face fixes that.
+_CJK_FONT_PAIRS: list[tuple[str, str]] = [
+    ("C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/msyhbd.ttc"),
+    ("C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/simhei.ttf"),
+    ("/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/PingFang.ttc"),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf", "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Bold.otf"),
+    ("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc"),
+]
+_CJK_FONT_CACHE: dict[str, tuple[fitz.Archive, str, str] | None] = {}
+
+
+def _cjk_font_assets(lang_code: str) -> tuple[fitz.Archive, str, str] | None:
+    """Locate an embeddable CJK regular+bold font pair, returning (archive, regular, bold)."""
+    if lang_code not in {"zh", "ja", "ko"}:
+        return None
+    if lang_code in _CJK_FONT_CACHE:
+        return _CJK_FONT_CACHE[lang_code]
+    found: tuple[fitz.Archive, str, str] | None = None
+    for regular, bold in _CJK_FONT_PAIRS:
+        try:
+            reg_path, bold_path = Path(regular), Path(bold)
+            if not (reg_path.is_file() and bold_path.is_file()):
+                continue
+            if reg_path.parent != bold_path.parent:
+                continue
+            found = (fitz.Archive(str(reg_path.parent)), reg_path.name, bold_path.name)
+            break
+        except Exception:
+            continue
+    _CJK_FONT_CACHE[lang_code] = found
+    return found
+
+
+def _block_css(
+    *,
+    font_family: str,
+    size: float,
+    weight: str,
+    align: str,
+    line_height: float,
+    font_assets: tuple[fitz.Archive, str, str] | None,
+) -> str:
+    """Build the CSS for a translated block, embedding a real bold CJK face when available."""
+    head = ""
+    family = font_family
+    if font_assets is not None:
+        _, reg_name, bold_name = font_assets
+        head = (
+            f"@font-face {{ font-family: bifolio-cjk; src: url({reg_name}); font-weight: 400; }}\n"
+            f"@font-face {{ font-family: bifolio-cjk; src: url({bold_name}); font-weight: 700; }}\n"
+        )
+        family = "bifolio-cjk"
+    return (
+        head
+        + f"* {{ margin: 0; padding: 0; font-family: {family}; "
+        f"font-size: {size}pt; font-weight: {weight}; line-height: {line_height}; "
+        f"color: #141820; text-align: {align}; word-break: break-word; }}\n"
+        f"b, strong {{ font-weight: 700; }}"
+    )
+
+
+def _block_html(text: str) -> str:
+    """Escape block text for the HTML box while preserving only well-formed <b> pairs."""
+    parts: list[str] = []
+    last = 0
+    for match in BOLD_PAIR_RE.finditer(text):
+        parts.append(html.escape(text[last:match.start()]))
+        parts.append(f"<b>{html.escape(match.group(1))}</b>")
+        last = match.end()
+    parts.append(html.escape(text[last:]))
+    return "".join(parts)
+
+
 HEADING_RE = re.compile(
     r"^(?:\d+(?:\.\d+)*\.?\s+\S+|abstract|introduction|background|related work|method|methods|"
     r"experiments?|results?|discussion|conclusion|references|acknowledg\w*|摘要|引言|背景|方法|实验|结果|结论|参考文献)$",
     re.I,
 )
+BOLD_PAIR_RE = re.compile(r"<b>(.+?)</b>", re.S)
 CITATION_ONLY_RE = re.compile(r"^[\[\]\(\)\d,\s\-–—.]+$")
 MATH_FONT_RE = re.compile(r"(?:cmmi|cmsy|cmex|msbm|msam|math|symbol|stix|eufrak|txsy|txmi|pxmi|cambria\s*math)", re.I)
 EQUATION_SYNTAX_RE = re.compile(
@@ -49,6 +128,7 @@ class PageBlock:
     font_size: float
     bold: bool
     centered: bool
+    rich: str = ""
 
 
 def normalize_lang(lang: str) -> str:
@@ -100,8 +180,21 @@ def _three_line_table_rects(page: fitz.Page) -> list[fitz.Rect]:
                 max(r.x1 for r in group) + 6,
                 max(r.y1 for r in group) + 2,
             ) & bounds
-            if 22 <= box.height <= bounds.height * 0.72:
-                tables.append(box)
+            if not (22 <= box.height <= bounds.height * 0.72):
+                continue
+            # Guard against stacked decorative rules that merely span a prose column:
+            # a real data table holds few alphabetic characters, while a paragraph
+            # enclosed by stray rules is dense with words. Treat those as prose.
+            try:
+                inside = page.get_text("text", clip=box) or ""
+            except Exception:
+                inside = ""
+            words = len(re.findall(r"[A-Za-z]{2,}", inside))
+            letters_inside = sum(1 for ch in inside if ch.isalpha())
+            long_lines = sum(1 for line in inside.splitlines() if len(line.strip()) >= 45)
+            if words >= 40 and letters_inside >= 220 and long_lines >= 2:
+                continue
+            tables.append(box)
     return tables
 
 
@@ -186,6 +279,45 @@ def _clean_block_text(block: dict) -> tuple[str, float, bool, float]:
     return merged, max(7.0, min(22.0, weighted)), is_bold, math_ratio
 
 
+def _span_is_bold(span: dict) -> bool:
+    font = str(span.get("font", "")).lower()
+    flags = int(span.get("flags", 0))
+    return bool(flags & 16) or "bold" in font or "medi" in font or "black" in font
+
+
+def _rich_block_text(block: dict) -> str:
+    """Rebuild block text with <b>…</b> around bold spans so echoed formatting survives translation.
+
+    Returns "" when the block is uniformly bold/regular (block-level flag covers it) or when a
+    hyphenation merge would make tag placement ambiguous.
+    """
+    lines: list[list[tuple[str, bool]]] = []
+    for line in block.get("lines", ()):
+        spans = [(span.get("text", ""), _span_is_bold(span)) for span in line.get("spans", ())]
+        spans = [(raw, bold) for raw, bold in spans if raw]
+        if spans and "".join(raw for raw, _ in spans).strip():
+            lines.append(spans)
+    if not lines:
+        return ""
+    flat = [(raw, bold) for spans in lines for raw, bold in spans]
+    if not any(bold for _, bold in flat) or all(bold for _, bold in flat):
+        return ""
+    out = ""
+    for index, spans in enumerate(lines):
+        line_text = " ".join("".join(raw for raw, _ in spans).split())
+        line_rich = "".join(f"<b>{raw}</b>" if bold else raw for raw, bold in spans)
+        line_rich = re.sub(r"</b>\s*<b>", "", line_rich)
+        line_rich = re.sub(r"<b>\s*</b>", "", line_rich)
+        if not out:
+            out = line_rich
+        elif out.endswith("-") and len(out) >= 2 and out[-2].isalpha() and line_text[:1].islower():
+            return ""  # De-hyphenation crosses a line boundary; skip inline bold to stay faithful.
+        else:
+            out += " " + line_rich
+    out = re.sub(r"\s+", " ", out).strip()
+    return out if "<b>" in out else ""
+
+
 def _is_translatable(text: str, rect: fitz.Rect, page_rect: fitz.Rect, math_ratio: float) -> bool:
     if not text or len(text) < 4:
         return False
@@ -199,15 +331,6 @@ def _is_translatable(text: str, rect: fitz.Rect, page_rect: fitz.Rect, math_rati
         return False
     if "@" in text and len(text) < 95:
         return False
-    # Protect display equations and math-heavy formula fragments.
-    if math_ratio >= 0.20 and len(text) < 200:
-        return False
-    if len(text) < 140 and EQUATION_SYNTAX_RE.search(text):
-        return False
-    # Protect short equation/table rows dominated by digits or operators.
-    digits = sum(1 for ch in text if ch.isdigit())
-    if len(text) < 110 and digits / max(1, len(text)) > 0.25 and not re.match(r"^(?:Table|Fig\.?|Figure|表|图)\s+\d+", text, re.I):
-        return False
     letters = sum(
         1 for ch in text
         if ch.isalpha() or ("\u3400" <= ch <= "\u9fff") or ("\u3040" <= ch <= "\u30ff") or ("\uac00" <= ch <= "\ud7af")
@@ -216,6 +339,21 @@ def _is_translatable(text: str, rect: fitz.Rect, page_rect: fitz.Rect, math_rati
     if non_space == 0:
         return False
     ratio = letters / non_space
+    # Running prose that merely embeds an inline formula (e.g. "... for u,v in R^d.
+    # Note that cosine similarity is widely used in retrieval-based LLM systems")
+    # must still be translated; otherwise the paragraph is neither translated nor
+    # redacted and the original English stays visible on the rendered page.
+    prose_like = len(re.findall(r"[A-Za-z]{2,}", text)) >= 10 and letters >= 50
+    # Protect display equations and math-heavy formula fragments.
+    if not prose_like:
+        if math_ratio >= 0.20 and len(text) < 200:
+            return False
+        if len(text) < 140 and EQUATION_SYNTAX_RE.search(text):
+            return False
+    # Protect short equation/table rows dominated by digits or operators.
+    digits = sum(1 for ch in text if ch.isdigit())
+    if len(text) < 110 and digits / max(1, len(text)) > 0.25 and not re.match(r"^(?:Table|Fig\.?|Figure|表|图)\s+\d+", text, re.I):
+        return False
     if HEADING_RE.match(text) and letters >= 3:
         return True
     if len(text) < 16 or letters < 8:
@@ -248,21 +386,36 @@ def extract_page_blocks(page: fitz.Page) -> list[PageBlock]:
             font_size=font_size,
             bold=is_bold,
             centered=centered,
+            rich=_rich_block_text(block),
         ))
-    # Drop overlapping math/subscript blocks that would collide during redaction.
+    # Drop only true duplicate math/subscript fragments that would collide during
+    # redaction. Adjacent prose blocks can share a few points of bbox overlap (inline
+    # formula or superscript pushes their boxes together) without being duplicates —
+    # dropping the smaller one there silently loses a whole translated sentence.
     filtered: list[PageBlock] = []
     for i, blk in enumerate(candidates):
         overlap_conflict = False
+        blk_key = blk.text.casefold().strip()
         for j, other in enumerate(candidates):
             if i == j:
                 continue
             inter = (blk.rect & other.rect).get_area()
-            if inter > 0 and inter / max(1.0, min(blk.rect.get_area(), other.rect.get_area())) > 0.25:
-                # Keep the larger prose block only if it doesn't wrap an inline equation cluster;
-                # drop both if they are tightly stacked formula fragments.
-                if blk.rect.get_area() < other.rect.get_area() or (blk.rect.height < 26 and other.rect.height < 26):
+            if inter <= 0 or inter / max(1.0, min(blk.rect.get_area(), other.rect.get_area())) <= 0.25:
+                continue
+            other_key = other.text.casefold().strip()
+            shorter, longer = (blk_key, other_key) if len(blk_key) <= len(other_key) else (other_key, blk_key)
+            duplicate = bool(shorter) and (shorter in longer or longer in shorter)
+            if not duplicate:
+                # Not a duplicate: keep the larger prose block, but never drop a
+                # distinct sentence just because its box grazes a neighbour.
+                if blk.rect.get_area() < other.rect.get_area() and inter / max(1.0, blk.rect.get_area()) > 0.6:
                     overlap_conflict = True
                     break
+                continue
+            # True duplicate formula fragment: drop the smaller copy.
+            if blk.rect.get_area() < other.rect.get_area() or (blk.rect.height < 26 and other.rect.height < 26):
+                overlap_conflict = True
+                break
         if not overlap_conflict:
             filtered.append(PageBlock(
                 id=f"b{len(filtered)}",
@@ -271,6 +424,7 @@ def extract_page_blocks(page: fitz.Page) -> list[PageBlock]:
                 font_size=blk.font_size,
                 bold=blk.bold,
                 centered=blk.centered,
+                rich=blk.rich,
             ))
     return filtered
 
@@ -306,19 +460,42 @@ async def translate_blocks(
         f"Translate every JSON value into natural, concise academic {lang_name}. "
         "Keep equations, math symbols, citations like [1] or (Vaswani et al., 2017), URLs, and standard technical "
         "acronyms intact. Keep translations concise so they fit the original PDF layout box. "
+        "Some values contain inline <b>...</b> tags marking emphasised words: preserve those tags around the "
+        "corresponding translated words and do not add or drop any tag. "
         "If a block is already in the target language, return it cleanly as-is. "
         "Return ONLY one valid JSON object mapping the exact same keys to translated strings."
     )
     for chunk in _chunk_blocks(blocks):
-        payload = {block.id: block.text for block in chunk}
+        payload = {block.id: block.rich or block.text for block in chunk}
         reply = research.parse_json(await research.complete(settings, instructions, json.dumps(payload, ensure_ascii=False)))
         if not isinstance(reply, dict):
             raise research.ProviderError("invalid_response", "The provider did not return valid translated blocks.")
         for block in chunk:
             value = reply.get(block.id)
             if isinstance(value, str) and value.strip():
-                translated[block.id] = " ".join(value.split())
+                cleaned = " ".join(value.split())
+                if block.rich:
+                    cleaned = _normalize_bold_tags(cleaned)
+                else:
+                    cleaned = cleaned.replace("<b>", "").replace("</b>", "")
+                translated[block.id] = cleaned
     return translated
+
+
+def _normalize_bold_tags(text: str) -> str:
+    """Keep well-formed <b>…</b> pairs, drop stray/unbalanced tags from an LLM response."""
+    text = text.replace("<B>", "<b>").replace("</B>", "</b>")
+    kept: list[str] = []
+
+    def _stash(match: re.Match) -> str:
+        kept.append(match.group(1))
+        return f"\x00{len(kept) - 1}\x00"
+
+    stashed = BOLD_PAIR_RE.sub(_stash, text)
+    stashed = stashed.replace("<b>", "").replace("</b>", "")
+    for index, inner in enumerate(kept):
+        stashed = stashed.replace(f"\x00{index}\x00", f"<b>{inner}</b>")
+    return stashed
 
 
 def _safe_box_for_block(block: PageBlock, all_blocks: list[PageBlock], bounds: fitz.Rect) -> fitz.Rect:
@@ -343,6 +520,7 @@ def render_translated_page_pdf(
 ) -> bytes:
     lang_code = normalize_lang(target_lang)
     font_family = LANG_FONT_FAMILY.get(lang_code, '"Segoe UI", "Helvetica Neue", Arial, sans-serif')
+    font_assets = _cjk_font_assets(lang_code)
     with fitz.open(stream=original_pdf_bytes, filetype="pdf") as src:
         if not 1 <= page_number <= len(src):
             raise ValueError(f"Page {page_number} out of range (1..{len(src)}).")
@@ -370,23 +548,22 @@ def render_translated_page_pdf(
                 base_size = round(max(7.0, min(18.0, block.font_size * (0.93 if lang_code in {"zh", "ja", "ko"} else 0.95))), 2)
                 weight = "700" if block.bold else "400"
                 align = "center" if block.centered else "left"
-                safe_html = f"<div>{html.escape(text)}</div>"
-                css = (
-                    f"* {{ margin: 0; padding: 0; font-family: {font_family}; "
-                    f"font-size: {base_size}pt; font-weight: {weight}; line-height: 1.26; "
-                    f"color: #141820; text-align: {align}; word-break: break-word; }}"
+                safe_html = f"<div>{_block_html(text)}</div>"
+                css = _block_css(
+                    font_family=font_family, size=base_size, weight=weight,
+                    align=align, line_height=1.26, font_assets=font_assets,
                 )
-                spare, _ = page.insert_htmlbox(box, safe_html, css=css)
+                insert_kwargs = {"archive": font_assets[0]} if font_assets is not None else {}
+                spare, _ = page.insert_htmlbox(box, safe_html, css=css, **insert_kwargs)
                 if spare < 0:
                     # Clean retry with tighter leading so long translations never clip.
                     page.draw_rect(box, color=None, fill=(1, 1, 1))
                     tight_size = round(max(5.8, base_size * 0.82), 2)
-                    tight_css = (
-                        f"* {{ margin: 0; padding: 0; font-family: {font_family}; "
-                        f"font-size: {tight_size}pt; font-weight: {weight}; line-height: 1.14; "
-                        f"color: #141820; text-align: {align}; word-break: break-word; }}"
+                    tight_css = _block_css(
+                        font_family=font_family, size=tight_size, weight=weight,
+                        align=align, line_height=1.14, font_assets=font_assets,
                     )
-                    page.insert_htmlbox(box, safe_html, css=tight_css)
+                    page.insert_htmlbox(box, safe_html, css=tight_css, **insert_kwargs)
         data = out.tobytes(garbage=3, deflate=True)
         out.close()
         return data
@@ -396,7 +573,7 @@ def cache_dir(paper_folder: Path, target_lang: str) -> Path:
     return paper_folder / "bilingual_pdf" / normalize_lang(target_lang)
 
 
-LAYOUT_CACHE_VERSION = "2"
+LAYOUT_CACHE_VERSION = "3"
 
 
 def cached_page_path(paper_folder: Path, target_lang: str, page_number: int) -> Path:
