@@ -92,7 +92,17 @@
 
 ## 🚀 30 秒启动
 
-### 方式一：Windows 一键启动（最简单）
+### 方式一：macOS / Linux 一键快捷版（推荐，无需 Docker，自动处理旧版 Python）
+macOS 自带的 Python 3.9 版本过低？**不用手动装 Python，脚本会自动通过 `uv` 拉取独立 Python 3.11 并使用国内镜像加速安装依赖**：
+```bash
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
+chmod +x start.sh start_mac.command
+./start.sh
+```
+> 之后在 Mac 访达（Finder）里直接双击 **`start_mac.command`** 即可一键启动并自动打开 **`http://127.0.0.1:5173/`**（仅需本机已装 Node.js，未装时运行 `brew install node` 即可）。
+
+### 方式二：Windows 一键启动（最简单）
 需要 Python `3.10+` 与 Node.js `20.19+` / `22.12+`：
 ```powershell
 git clone https://github.com/Miya555orz/Bifolio.git
@@ -101,7 +111,7 @@ cd Bifolio
 ```
 首次运行自动安装依赖并打开 **`http://127.0.0.1:5173/`**。
 
-### 方式二：Docker Compose 一键部署（Linux / macOS / 服务器推荐）
+### 方式三：Docker Compose 一键部署（服务器 / 自托管推荐）
 ```bash
 git clone https://github.com/Miya555orz/Bifolio.git
 cd Bifolio
@@ -109,7 +119,7 @@ docker compose up -d --build
 ```
 启动后直接访问 **`http://localhost:8000`**（内置前端静态资源、后端 API 与 `fonts-noto-cjk` 中日韩字体，文献与缓存持久化在 `./data`；可选复制 `.env.example` 为 `.env` 注入默认密钥）。
 
-### 方式三：手动启动开发模式（macOS / Linux / Windows）
+### 方式四：手动启动开发模式（macOS / Linux / Windows）
 ```bash
 # 1. 后端（FastAPI，端口 8000）
 python -m venv .venv
@@ -138,7 +148,7 @@ flowchart LR
   Cache --> Out["Side-by-Side Bilingual PDF · Native Annotated PDF · Obsidian MD · BibTeX"]
 ```
 
-项目包含 **20 项自动化后端测试**（覆盖双栏/公式/三线表保护、左右对照 PDF 与原生批注回写、arXiv 安全校验、CJK BM25 检索与 Zotero/BibTeX 同步）与 GitHub Actions 自动 CI：
+项目包含 **22 项自动化后端测试**（覆盖双栏/公式/三线表保护、左右对照 PDF 与原生批注回写、arXiv 安全校验、CJK BM25 检索与 Zotero/BibTeX 同步）与 GitHub Actions 自动 CI：
 
 ```bash
 python -m pytest -v

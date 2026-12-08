@@ -92,6 +92,16 @@ Unpublished manuscripts, double-blind review drafts, and lab technical reports *
 
 ## 🚀 30-Second Quick Start
 
+### macOS / Linux (One-Click — No Docker, Auto-Handles Old System Python)
+If your Mac only ships with older Python 3.9, `start.sh` automatically fetches a standalone Python 3.11 via `uv` and launches both backend &amp; frontend:
+```bash
+git clone https://github.com/Miya555orz/Bifolio.git
+cd Bifolio
+chmod +x start.sh start_mac.command
+./start.sh
+```
+> On macOS, you can also double-click **`start_mac.command`** directly in Finder to launch and open **`http://127.0.0.1:5173/`** (requires Node.js; install via `brew install node` if missing).
+
 ### Windows (One-Click)
 Requires Python `3.10+` and Node.js `20.19+` / `22.12+`:
 ```powershell
@@ -101,7 +111,7 @@ cd Bifolio
 ```
 Opens **`http://127.0.0.1:5173/`** automatically.
 
-### Docker Compose (Recommended for Linux / macOS / Self-Hosting)
+### Docker Compose (Self-Hosting / Server)
 ```bash
 git clone https://github.com/Miya555orz/Bifolio.git
 cd Bifolio
@@ -137,7 +147,7 @@ flowchart LR
   Cache --> Out["Side-by-Side Bilingual PDF · Native Annotated PDF · Obsidian MD · BibTeX"]
 ```
 
-Verified with **20 automated backend tests** (including two-column equation/booktabs table protection, 2-up bilingual PDF export, native annotation write-back, and Zotero/BibTeX sync) and GitHub Actions CI:
+Verified with **22 automated backend tests** (including two-column equation/booktabs table protection, 2-up bilingual PDF export, native annotation write-back, and Zotero/BibTeX sync) and GitHub Actions CI:
 
 ```bash
 python -m pytest -v
