@@ -1,0 +1,58 @@
+[
+  {
+    "name": "真实HTTP服务读取论文",
+    "expected": "HTTP 200",
+    "actual": "200",
+    "status": "通过",
+    "seconds": 0.002
+  },
+  {
+    "name": "批注创建后重读",
+    "expected": "存在最终复核批注",
+    "actual": "[{'quote': 'Left column first', 'translation': '', 'comment': '最终复核批注', 'tag': 'key', 'color': 'amber', 'page': 1, 'section_id': '', 'paragraph_id': '', 'rects': [{'x': 0.08, 'y': 0.14, 'w': 0.3, 'h': 0.03}], 'kind': 'text', 'id': 'f9d494f7f5014272', 'created_at': '2026-12-09T13:46:03+00:00'}]",
+    "status": "通过",
+    "seconds": 0.002
+  },
+  {
+    "name": "批注PDF导出并重读",
+    "expected": "至少一个原生批注",
+    "actual": "2页，1个原生批注",
+    "status": "通过",
+    "seconds": 0.467
+  },
+  {
+    "name": "批注删除",
+    "expected": "HTTP 204且重读不存在",
+    "actual": "204",
+    "status": "通过",
+    "seconds": 0.011
+  },
+  {
+    "name": "越界高亮矩形",
+    "expected": "HTTP 422",
+    "actual": "422",
+    "status": "通过",
+    "seconds": 0.001
+  },
+  {
+    "name": "5并发共20次只读请求",
+    "expected": "全部HTTP 200",
+    "actual": "[200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200]",
+    "status": "通过",
+    "seconds": 0.068
+  },
+  {
+    "name": "100MiB加1字节上传边界",
+    "expected": "HTTP 413",
+    "actual": "HTTP 413: {\"detail\":\"The PDF exceeds 100 MB.\"}",
+    "status": "通过",
+    "seconds": 0.701
+  },
+  {
+    "name": "无密钥翻译降级",
+    "expected": "missing_api_key",
+    "actual": "{'ok': False, 'page': 1, 'lang': 'zh', 'reason': 'missing_api_key', 'error': 'Configure an API key in AI Settings.', 'status': None}",
+    "status": "通过",
+    "seconds": 0.028
+  }
+]

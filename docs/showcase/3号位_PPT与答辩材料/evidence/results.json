@@ -1,0 +1,130 @@
+[
+  {
+    "id": "QA-01",
+    "name": "导入样例 two_column.pdf",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200; {\"paper_id\":\"31143e87a08c1446cb0d9288\",\"title\":\"Synthetic Two-Column Study\",\"source_filename\":\"two_column.pdf\",\"page_count\":1,\"parser_engine\":\"pymupdf\",\"stats\":{\"figures\":2,\"tables",
+    "status": "通过",
+    "seconds": 0.047
+  },
+  {
+    "id": "QA-02",
+    "name": "导入样例 multipage.pdf",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200; {\"paper_id\":\"20ed5156e9278862123d81cf\",\"title\":\"Edge-Case Multi-Page Benchmark\",\"source_filename\":\"multipage.pdf\",\"page_count\":2,\"parser_engine\":\"pymupdf\",\"stats\":{\"figures\":1,\"tab",
+    "status": "通过",
+    "seconds": 0.041
+  },
+  {
+    "id": "QA-03",
+    "name": "导入样例 blank.pdf",
+    "expected": "HTTP 422",
+    "actual": "HTTP 422; {\"detail\":\"This PDF is blank. For scanned content, import MinerU OCR output.\"}",
+    "status": "通过",
+    "seconds": 0.003
+  },
+  {
+    "id": "QA-04",
+    "name": "导入样例 encrypted.pdf",
+    "expected": "HTTP 422",
+    "actual": "HTTP 422; {\"detail\":\"Upload a readable, unencrypted PDF.\"}",
+    "status": "通过",
+    "seconds": 0.027
+  },
+  {
+    "id": "QA-05",
+    "name": "导入样例 corrupted.pdf",
+    "expected": "HTTP 422",
+    "actual": "HTTP 422; {\"detail\":\"Failed to open stream\"}",
+    "status": "通过",
+    "seconds": 0.002
+  },
+  {
+    "id": "QA-06",
+    "name": "导入样例 not_pdf.txt",
+    "expected": "HTTP 422",
+    "actual": "HTTP 422; {\"detail\":\"Choose a PDF file.\"}",
+    "status": "通过",
+    "seconds": 0.001
+  },
+  {
+    "id": "QA-07",
+    "name": "真实论文测试版导入",
+    "expected": "HTTP 200且页数大于0",
+    "actual": "HTTP 200; pages=15; paper_id=bdfaa68d8984f0dc02beaca5",
+    "status": "通过",
+    "seconds": 2.784
+  },
+  {
+    "id": "QA-08",
+    "name": "重复导入去重",
+    "expected": "相同内容paper_id相同",
+    "actual": "bdfaa68d8984f0dc02beaca5",
+    "status": "通过",
+    "seconds": 0.017
+  },
+  {
+    "id": "QA-09",
+    "name": "笔记保存",
+    "expected": "HTTP 200",
+    "actual": "{\"notes\":\"金佳圆测试笔记\"}",
+    "status": "通过",
+    "seconds": 0.004
+  },
+  {
+    "id": "QA-10",
+    "name": "笔记重新读取",
+    "expected": "与保存内容一致",
+    "actual": "金佳圆测试笔记",
+    "status": "通过",
+    "seconds": 0.011
+  },
+  {
+    "id": "QA-11",
+    "name": "离线导图",
+    "expected": "offline",
+    "actual": "offline",
+    "status": "通过",
+    "seconds": 0.008
+  },
+  {
+    "id": "QA-12",
+    "name": "首页面渲染",
+    "expected": "有效PNG",
+    "actual": "HTTP 200; 318346 bytes",
+    "status": "通过",
+    "seconds": 0.116
+  },
+  {
+    "id": "QA-13",
+    "name": "越界页访问",
+    "expected": "HTTP 404",
+    "actual": "404",
+    "status": "通过",
+    "seconds": 0.003
+  },
+  {
+    "id": "QA-14",
+    "name": "不存在论文",
+    "expected": "HTTP 404",
+    "actual": "404",
+    "status": "通过",
+    "seconds": 0.002
+  },
+  {
+    "id": "QA-15",
+    "name": "Markdown导出",
+    "expected": "成功且包含测试笔记",
+    "actual": "HTTP 200; 笔记已包含=True",
+    "status": "通过",
+    "seconds": 0.005
+  },
+  {
+    "id": "QA-16",
+    "name": "原版PDF导出并重新解析",
+    "expected": "有效PDF且页数大于0",
+    "actual": "HTTP 200; pages=16",
+    "status": "通过",
+    "seconds": 1.145
+  }
+]

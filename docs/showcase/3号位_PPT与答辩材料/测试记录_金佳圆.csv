@@ -1,0 +1,51 @@
+﻿编号,测试项目,预期结果,实际结果,状态,耗时（秒）,方式
+QA-01,导入样例 two_column.pdf,HTTP 200,"HTTP 200; {""paper_id"":""31143e87a08c1446cb0d9288"",""title"":""Synthetic Two-Column Study"",""source_filename"":""two_column.pdf"",""page_count"":1,""parser_engine"":""pymupdf"",""stats"":{""figures"":2,""tables",通过,0.047,隔离Linux环境，FastAPI TestClient
+QA-02,导入样例 multipage.pdf,HTTP 200,"HTTP 200; {""paper_id"":""20ed5156e9278862123d81cf"",""title"":""Edge-Case Multi-Page Benchmark"",""source_filename"":""multipage.pdf"",""page_count"":2,""parser_engine"":""pymupdf"",""stats"":{""figures"":1,""tab",通过,0.041,隔离Linux环境，FastAPI TestClient
+QA-03,导入样例 blank.pdf,HTTP 422,"HTTP 422; {""detail"":""This PDF is blank. For scanned content, import MinerU OCR output.""}",通过,0.003,隔离Linux环境，FastAPI TestClient
+QA-04,导入样例 encrypted.pdf,HTTP 422,"HTTP 422; {""detail"":""Upload a readable, unencrypted PDF.""}",通过,0.027,隔离Linux环境，FastAPI TestClient
+QA-05,导入样例 corrupted.pdf,HTTP 422,"HTTP 422; {""detail"":""Failed to open stream""}",通过,0.002,隔离Linux环境，FastAPI TestClient
+QA-06,导入样例 not_pdf.txt,HTTP 422,"HTTP 422; {""detail"":""Choose a PDF file.""}",通过,0.001,隔离Linux环境，FastAPI TestClient
+QA-07,真实论文测试版导入,HTTP 200且页数大于0,HTTP 200; pages=15; paper_id=bdfaa68d8984f0dc02beaca5,通过,2.784,隔离Linux环境，FastAPI TestClient
+QA-08,重复导入去重,相同内容paper_id相同,bdfaa68d8984f0dc02beaca5,通过,0.017,隔离Linux环境，FastAPI TestClient
+QA-09,笔记保存,HTTP 200,"{""notes"":""金佳圆测试笔记""}",通过,0.004,隔离Linux环境，FastAPI TestClient
+QA-10,笔记重新读取,与保存内容一致,金佳圆测试笔记,通过,0.011,隔离Linux环境，FastAPI TestClient
+QA-11,离线导图,offline,offline,通过,0.008,隔离Linux环境，FastAPI TestClient
+QA-12,首页面渲染,有效PNG,HTTP 200; 318346 bytes,通过,0.116,隔离Linux环境，FastAPI TestClient
+QA-13,越界页访问,HTTP 404,404,通过,0.003,隔离Linux环境，FastAPI TestClient
+QA-14,不存在论文,HTTP 404,404,通过,0.002,隔离Linux环境，FastAPI TestClient
+QA-15,Markdown导出,成功且包含测试笔记,HTTP 200; 笔记已包含=True,通过,0.005,隔离Linux环境，FastAPI TestClient
+QA-16,原版PDF导出并重新解析,有效PDF且页数大于0,HTTP 200; pages=16,通过,1.145,隔离Linux环境，FastAPI TestClient
+REG-01,test_two_column_parser,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-02,test_multipage_dehyphenation_prose_disambiguation_and_roman_tables,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-03,test_mineru_chinese_links_and_assets,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-04,test_api_cache_notes_export_and_pages,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-05,test_mineru_folder_upload_with_original,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-06,test_security_and_invalid_inputs,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-07,test_llm_mindmap_valid_and_fallback,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-08,test_justified_chinese_cover_baseline_and_native_table,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-09,test_arxiv_normalization_rejects_untrusted_destinations,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-10,test_cjk_bm25_digest_and_translation_cache,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-11,test_annotation_crud_and_translation,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-12,test_annotated_original_native_marks_and_paginated_chinese,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-13,test_provider_connection_and_partial_translation,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-14,test_pdf_bytes_and_coordinate_annotations,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-15,test_reading_guide_cache_pdf_locations_and_exports,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-16,test_bilingual_mindmap_keeps_original_links_and_caches_labels,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-17,test_layout_preserving_bilingual_pdf_translation_and_export,原有断言全部满足,见01_pytest_full.log,失败,,项目原有自动化测试；部分AI调用被模拟
+REG-18,test_library_tags_and_cross_paper_semantic_search,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-19,test_bibtex_export_import_and_zotero_bidirectional_sync,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-20,test_two_column_equation_table_protection_and_dual_bilingual_export,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-21,test_vault_folders_and_directed_paper_graph,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+REG-22,test_reviewer_walkthrough_generation_and_cache,原有断言全部满足,见01_pytest_full.log,通过,,项目原有自动化测试；部分AI调用被模拟
+PENDING-01,Windows start.bat现场启动,需对应环境或配置验证,本次未执行,未测试,,不计入通过率
+PENDING-02,浏览器主题切换与交互,需对应环境或配置验证,本次未执行,未测试,,不计入通过率
+PENDING-03,真实AI翻译质量,需对应环境或配置验证,本次未执行,未测试,,不计入通过率
+PENDING-05,扫描件OCR实际识别,需对应环境或配置验证,本次未执行,未测试,,不计入通过率
+FINAL-01,真实HTTP服务读取论文,HTTP 200,200,通过,0.002,Uvicorn真实HTTP，无外部AI
+FINAL-02,批注创建后重读,存在最终复核批注,"[{'quote': 'Left column first', 'translation': '', 'comment': '最终复核批注', 'tag': 'key', 'color': 'amber', 'page': 1, 'section_id': '', 'paragraph_id': '', 'rects': [{'x': 0.08, 'y': 0.14, 'w': 0.3, 'h': 0.03}], 'kind': 'text', 'id': 'f9d494f7f5014272', 'created_at': '2026-12-09T13:46:03+00:00'}]",通过,0.002,Uvicorn真实HTTP，无外部AI
+FINAL-03,批注PDF导出并重读,至少一个原生批注,2页，1个原生批注,通过,0.467,Uvicorn真实HTTP，无外部AI
+FINAL-04,批注删除,HTTP 204且重读不存在,204,通过,0.011,Uvicorn真实HTTP，无外部AI
+FINAL-05,越界高亮矩形,HTTP 422,422,通过,0.001,Uvicorn真实HTTP，无外部AI
+FINAL-06,5并发共20次只读请求,全部HTTP 200,"[200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200]",通过,0.068,Uvicorn真实HTTP，无外部AI
+FINAL-07,100MiB加1字节上传边界,HTTP 413,"HTTP 413: {""detail"":""The PDF exceeds 100 MB.""}",通过,0.701,Uvicorn真实HTTP，无外部AI
+FINAL-08,无密钥翻译降级,missing_api_key,"{'ok': False, 'page': 1, 'lang': 'zh', 'reason': 'missing_api_key', 'error': 'Configure an API key in AI Settings.', 'status': None}",通过,0.028,Uvicorn真实HTTP，无外部AI

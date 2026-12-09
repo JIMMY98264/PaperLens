@@ -1,0 +1,4 @@
+﻿编号,级别,状态,问题,复现步骤,实际及预期,建议,证据
+BUG-01,中,已复现，未修复,译文PDF提取文本存在兼容字与私用区字符，原有断言失败,运行 python -m pytest -v backend/tests/test_parser.py::test_layout_preserving_bilingual_pdf_translation_and_export,期望提取到中文译文段落；实际为中文译文段落，且b1等标记出现私用区字符,检查字体映射及文本归一化；如测试允许换行应规范化后比较；不能只删除断言,01_pytest_full.log；02_retest.log
+OBS-01,低,构建通过，有警告,前端构建出现大于500kB的chunk警告,npm run build 和 npm run build:demo,未观察到构建失败；不能推断实际首屏性能,按需拆分并另测浏览器加载耗时,03_frontend_build.log；04_demo_build.log
+ENV-01,待定,待用户电脑诊断,Windows双击start无响应,用户提供现象，缺少终端输出,未取得版本信息与错误日志，无法定位原因,在项目文件夹地址栏运行cmd，再执行cmd /k .\start.bat,用户反馈；本次未在Windows复现
