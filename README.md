@@ -168,7 +168,7 @@ cd frontend && npm run build && npm run build:demo
 - 🛠 **参与代码贡献**：阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 <a href="https://github.com/Miya555orz/Bifolio/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Miya555orz/Bifolio" alt="Bifolio Contributors" />
+  <img src="https://contrib.rocks/image?repo=Miya555orz/Bifolio&v=2" alt="Bifolio Contributors" />
 </a>
 
 ---
