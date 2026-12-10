@@ -68,9 +68,11 @@ Unpublished manuscripts, double-blind review drafts, and lab technical reports *
 - **Export Annotated PDF** embeds native clickable PDF highlights, area boxes, sticky notes, and a paginated bilingual summary appendix alongside Obsidian-friendly **Markdown export**.
 
 <div align="center">
-  <img src="docs/assets/guide-light.png" alt="Bifolio Light Mode: AI Reading Guide and pinned Figure 1 inspector" width="100%" />
+  <img src="docs/showcase/4%E5%8F%B7%E4%BD%8D_%E8%A7%86%E8%A7%89%E4%B8%8E%E7%AD%94%E8%BE%A9%E5%85%9C%E5%BA%95/01_%E9%AB%98%E6%B8%85%E6%88%AA%E5%9B%BE/02_%E6%B5%85%E8%89%B2%E5%B7%A5%E4%BD%9C%E5%8F%B0_%E4%B8%AD%E6%96%87%E5%AF%BC%E8%AF%BB%E7%BC%93%E5%AD%98%E4%B8%8E%E5%9B%BE%E8%A1%A8%E5%9B%BA%E5%AE%9A%E5%AF%B9%E7%85%A7.png" alt="Bifolio light mode: cached Transformer reading guide and pinned Figure 1" width="100%" />
   <p><sub>Light Mode · Collapsible AI reading guide (TL;DR / Background / Methods / Results) paired with pinned Figure 1 inspection</sub></p>
 </div>
+
+[Defense screenshots and offline walkthrough](docs/showcase/4%E5%8F%B7%E4%BD%8D_%E8%A7%86%E8%A7%89%E4%B8%8E%E7%AD%94%E8%BE%A9%E5%85%9C%E5%BA%95)
 
 ---
 

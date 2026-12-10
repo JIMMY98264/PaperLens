@@ -68,9 +68,11 @@
 - **`导出带批注原 PDF`** 会保留原版页面、写入可点击的原生高亮和区域批注，并附上自动分页的中文导读与批注汇总附录；同时支持 Obsidian 友好的 **`导出 Markdown`**。
 
 <div align="center">
-  <img src="docs/assets/guide-light.png" alt="Bifolio 浅色模式：AI 中文导读摘要与 Figure 1 固定对照" width="100%" />
+  <img src="docs/showcase/4%E5%8F%B7%E4%BD%8D_%E8%A7%86%E8%A7%89%E4%B8%8E%E7%AD%94%E8%BE%A9%E5%85%9C%E5%BA%95/01_%E9%AB%98%E6%B8%85%E6%88%AA%E5%9B%BE/02_%E6%B5%85%E8%89%B2%E5%B7%A5%E4%BD%9C%E5%8F%B0_%E4%B8%AD%E6%96%87%E5%AF%BC%E8%AF%BB%E7%BC%93%E5%AD%98%E4%B8%8E%E5%9B%BE%E8%A1%A8%E5%9B%BA%E5%AE%9A%E5%AF%B9%E7%85%A7.png" alt="Bifolio 浅色模式：Transformer 中文导读缓存与 Figure 1 固定对照" width="100%" />
   <p><sub>浅色精读模式 · 顶部 AI 中文导读摘要（核心结论 / 背景痛点 / 核心方法 / 实验结论）与右栏图表固定对照</sub></p>
 </div>
+
+[答辩素材与断网演示](docs/showcase/4%E5%8F%B7%E4%BD%8D_%E8%A7%86%E8%A7%89%E4%B8%8E%E7%AD%94%E8%BE%A9%E5%85%9C%E5%BA%95)
 
 ---
 
